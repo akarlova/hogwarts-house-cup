@@ -1,3 +1,23 @@
 spring:
   application:
     name: hogwarts-house-cup
+  profiles:
+    default: none
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: false
+  sql:
+    init:
+      mode: never
+  session:
+    jdbc:
+      initialize-schema: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

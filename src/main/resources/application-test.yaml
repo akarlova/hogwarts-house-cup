@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    url: "jdbc:postgresql://127.0.0.1:${POSTGRES_HOST_PORT:5433}/hogwarts_house_cup_test"
+    username: hogwarts_test
+    password: "${TEST_POSTGRES_PASSWORD}"

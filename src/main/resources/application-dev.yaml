@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: "jdbc:postgresql://127.0.0.1:${POSTGRES_HOST_PORT:5433}/hogwarts_house_cup"
+    username: hogwarts_dev
+    password: "${DEV_POSTGRES_PASSWORD}"
+
+management:
+  endpoint:
+    health:
+      show-components: always
