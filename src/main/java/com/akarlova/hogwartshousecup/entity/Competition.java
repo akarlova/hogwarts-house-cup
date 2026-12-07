@@ -147,6 +147,11 @@ public class Competition {
         return eventSequence;
     }
 
+    public long nextEventSequence() {
+        eventSequence = Math.incrementExact(eventSequence);
+        return eventSequence;
+    }
+
     public Long getLatestPublishedRevision() {
         return latestPublishedRevision;
     }

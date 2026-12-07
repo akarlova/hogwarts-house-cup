@@ -43,6 +43,9 @@ public class Activity {
     @Column(nullable = false, length = 16)
     private ActivityStatus status = ActivityStatus.PENDING;
 
+    @Column(name = "tie_breaker", nullable = false, updatable = false)
+    private boolean tieBreaker;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "activity_houses",
             joinColumns = @JoinColumn(name = "activity_id"),
@@ -60,7 +63,13 @@ public class Activity {
 
     public Activity(Competition competition, String name, String description, int maxPointsPerHouse,
                     Set<House> houses, Set<User> professors) {
+        this(competition, name, description, maxPointsPerHouse, houses, professors, false);
+    }
+
+    public Activity(Competition competition, String name, String description, int maxPointsPerHouse,
+                    Set<House> houses, Set<User> professors, boolean tieBreaker) {
         this.competition = competition;
+        this.tieBreaker = tieBreaker;
         updateDetails(name, description, maxPointsPerHouse);
         this.houses.addAll(houses);
         this.professors.addAll(professors);
@@ -120,6 +129,10 @@ public class Activity {
 
     public ActivityStatus getStatus() {
         return status;
+    }
+
+    public boolean isTieBreaker() {
+        return tieBreaker;
     }
 
     public Set<House> getHouses() {
