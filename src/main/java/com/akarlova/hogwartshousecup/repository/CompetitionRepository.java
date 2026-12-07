@@ -18,4 +18,10 @@ public interface CompetitionRepository extends JpaRepository<Competition, Long> 
     Optional<Competition> findForUpdate(@Param("id") long id);
 
     boolean existsByStatusIn(Collection<CompetitionStatus> statuses);
+
+    Optional<Competition> findFirstByStatusIn(Collection<CompetitionStatus> statuses);
+
+    Optional<Competition> findFirstByLatestPublishedRevisionIsNotNullOrderByFinishedAtDescIdDesc();
+
+    Optional<Competition> findFirstByStatusOrderByIdDesc(CompetitionStatus status);
 }

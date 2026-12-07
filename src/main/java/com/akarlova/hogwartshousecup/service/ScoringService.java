@@ -24,12 +24,12 @@ import org.springframework.validation.annotation.Validated;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.Map;
 
 import static com.akarlova.hogwartshousecup.entity.PointTransactionType.ACTIVITY_SCORE;
 import static com.akarlova.hogwartshousecup.entity.PointTransactionType.HEADMASTER_BONUS;
 import static com.akarlova.hogwartshousecup.entity.PointTransactionType.PENALTY;
+import static com.akarlova.hogwartshousecup.service.CompetitionJournal.pointSnapshot;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.CONFLICT;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.INVALID_INPUT;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.NOT_FOUND;
@@ -103,7 +103,7 @@ public class ScoringService {
         long resultingScore = resultingScore(point);
         Receipt receipt = new Receipt(point.getId(), house.getId(), point.getType(), point.getDeltaPoints(), reason,
                 point.getCreatedAt(), resultingScore);
-        Map<String, Object> after = snapshot(point);
+        Map<String, Object> after = pointSnapshot(point);
         after.put("receipt", receipt);
         journal.audit(competition, point.getId(), actor, "STANDALONE_SCORE_ACCEPTED", null, after, reason, requestId);
         journal.scoreChanged(point, resultingScore);
@@ -141,7 +141,7 @@ public class ScoringService {
             return;
         }
         long delta = difference(0, point.getDeltaPoints());
-        Map<String, Object> before = snapshot(point);
+        Map<String, Object> before = pointSnapshot(point);
         points.delete(point);
         long resultingScore = resultingScore(point);
         journal.audit(competition, operationId, actor, "POINT_CANCELLED", before, null, reason.strip(), null);
@@ -172,10 +172,10 @@ public class ScoringService {
 
     private void change(PointTransaction point, User actor, long signedPoints, String reason, String action) {
         long delta = difference(signedPoints, point.getDeltaPoints());
-        Map<String, Object> before = snapshot(point);
+        Map<String, Object> before = pointSnapshot(point);
         point.recordCorrection(signedPoints, Instant.now(), actor);
         long resultingScore = resultingScore(point);
-        journal.audit(point.getCompetition(), point.getId(), actor, action, before, snapshot(point), reason, null);
+        journal.audit(point.getCompetition(), point.getId(), actor, action, before, pointSnapshot(point), reason, null);
         if (delta != 0) {
             journal.scoreChanged(point, delta, resultingScore);
         }
@@ -239,19 +239,4 @@ public class ScoringService {
                 editor == null ? null : editor.getId(), editor == null ? null : editor.getUsername());
     }
 
-    private static Map<String, Object> snapshot(PointTransaction point) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("competitionId", point.getCompetition().getId());
-        data.put("activityId", point.getActivity() == null ? null : point.getActivity().getId());
-        data.put("houseId", point.getHouse().getId());
-        data.put("houseCode", point.getHouse().getCode());
-        data.put("authorId", point.getUser().getId());
-        data.put("type", point.getType());
-        data.put("deltaPoints", point.getDeltaPoints());
-        data.put("comment", point.getComment());
-        data.put("createdAt", point.getCreatedAt());
-        data.put("updatedAt", point.getUpdatedAt());
-        data.put("updatedBy", point.getUpdatedBy() == null ? null : point.getUpdatedBy().getId());
-        return data;
-    }
 }

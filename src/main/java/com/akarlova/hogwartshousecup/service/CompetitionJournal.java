@@ -18,6 +18,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -100,11 +101,11 @@ class CompetitionJournal {
         return value == null ? null : json.readTree(value);
     }
 
-    void competitionStarted(Competition competition) {
+    void competitionEvent(Competition competition, String kind, Long revision) {
         jdbc.update("""
-                INSERT INTO score_events (competition_id, sequence, kind, occurred_at, competition_status)
-                VALUES (?, ?, 'COMPETITION_STARTED', CURRENT_TIMESTAMP, ?)
-                """, competition.getId(), nextSequence(competition), competition.getStatus().name());
+                INSERT INTO score_events (competition_id, sequence, kind, occurred_at, competition_status, result_revision)
+                VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?, ?)
+                """, competition.getId(), nextSequence(competition), kind, competition.getStatus().name(), revision);
     }
 
     void activityEvent(Activity activity, String kind) {
@@ -136,5 +137,21 @@ class CompetitionJournal {
         } catch (ArithmeticException exception) {
             throw new ServiceException(CONFLICT, "Event sequence exceeds the supported range");
         }
+    }
+
+    static Map<String, Object> pointSnapshot(PointTransaction point) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("competitionId", point.getCompetition().getId());
+        data.put("activityId", point.getActivity() == null ? null : point.getActivity().getId());
+        data.put("houseId", point.getHouse().getId());
+        data.put("houseCode", point.getHouse().getCode());
+        data.put("authorId", point.getUser().getId());
+        data.put("type", point.getType());
+        data.put("deltaPoints", point.getDeltaPoints());
+        data.put("comment", point.getComment());
+        data.put("createdAt", point.getCreatedAt());
+        data.put("updatedAt", point.getUpdatedAt());
+        data.put("updatedBy", point.getUpdatedBy() == null ? null : point.getUpdatedBy().getId());
+        return data;
     }
 }

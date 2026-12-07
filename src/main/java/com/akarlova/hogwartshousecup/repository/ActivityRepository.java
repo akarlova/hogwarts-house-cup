@@ -14,4 +14,8 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
     List<Activity> findAllByCompetitionIdOrderById(long competitionId);
 
     boolean existsByCompetitionIdAndTieBreakerTrueAndStatusNot(long competitionId, ActivityStatus status);
+
+    long countByCompetitionIdAndTieBreakerFalseAndStatusNot(long competitionId, ActivityStatus status);
+
+    boolean existsByCompetitionIdAndStatus(long competitionId, ActivityStatus status);
 }

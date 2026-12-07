@@ -14,7 +14,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,10 +25,8 @@ import org.springframework.validation.annotation.Validated;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
-import java.util.Set;
 
 import static com.akarlova.hogwartshousecup.entity.CompetitionStatus.CREATED;
-import static com.akarlova.hogwartshousecup.entity.CompetitionStatus.FINALIZING;
 import static com.akarlova.hogwartshousecup.entity.CompetitionStatus.IN_PROGRESS;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.CONFLICT;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.NOT_FOUND;
@@ -159,22 +156,12 @@ public class CompetitionService {
                 """, Boolean.class, competitionId, competitionId, competitionId))) {
             throw new ServiceException(CONFLICT, "Planned activities require participants and approved professor assignments");
         }
-        if (competitions.existsByStatusIn(Set.of(IN_PROGRESS, FINALIZING))) {
-            throw new ServiceException(CONFLICT, "Another competition is active");
-        }
+        access.requireFreeActiveSlot();
         competition.start(Instant.now());
-        try {
-            competitions.flush();
-        } catch (DataIntegrityViolationException exception) {
-            if (exception.getCause() instanceof ConstraintViolationException violation
-                    && "competitions_single_active_uk".equals(violation.getConstraintName())) {
-                throw new ServiceException(CONFLICT, "Another competition is active");
-            }
-            throw exception;
-        }
+        access.flushActiveTransition();
         journal.audit(competition, null, actor, "COMPETITION_STARTED",
                 Map.of("status", CREATED), Map.of("status", IN_PROGRESS));
-        journal.competitionStarted(competition);
+        journal.competitionEvent(competition, "COMPETITION_STARTED", null);
         return view(competition);
     }
 
@@ -196,7 +183,7 @@ public class CompetitionService {
                 competition.getLatestPublishedRevision());
     }
 
-    private static Presentation presentation(CompetitionSettings settings) {
+    static Presentation presentation(CompetitionSettings settings) {
         return new Presentation(settings.isSoundEnabled(), settings.isCeremonyMusicEnabled(),
                 settings.getGryffindorTeamLabel(), settings.getSlytherinTeamLabel(),
                 settings.getRavenclawTeamLabel(), settings.getHufflepuffTeamLabel());

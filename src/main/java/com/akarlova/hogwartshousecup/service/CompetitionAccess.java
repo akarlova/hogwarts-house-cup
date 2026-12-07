@@ -6,8 +6,15 @@ import com.akarlova.hogwartshousecup.entity.UserRole;
 import com.akarlova.hogwartshousecup.entity.UserStatus;
 import com.akarlova.hogwartshousecup.repository.CompetitionRepository;
 import com.akarlova.hogwartshousecup.repository.UserRepository;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
+import java.util.Set;
+
+import static com.akarlova.hogwartshousecup.entity.CompetitionStatus.FINALIZING;
+import static com.akarlova.hogwartshousecup.entity.CompetitionStatus.IN_PROGRESS;
+import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.CONFLICT;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.FORBIDDEN;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.NOT_FOUND;
 
@@ -25,6 +32,24 @@ class CompetitionAccess {
     Competition lock(long id) {
         return competitions.findForUpdate(id)
                 .orElseThrow(() -> new ServiceException(NOT_FOUND, "Competition not found"));
+    }
+
+    void requireFreeActiveSlot() {
+        if (competitions.existsByStatusIn(Set.of(IN_PROGRESS, FINALIZING))) {
+            throw new ServiceException(CONFLICT, "Another competition is active");
+        }
+    }
+
+    void flushActiveTransition() {
+        try {
+            competitions.flush();
+        } catch (DataIntegrityViolationException exception) {
+            if (exception.getCause() instanceof ConstraintViolationException violation
+                    && "competitions_single_active_uk".equals(violation.getConstraintName())) {
+                throw new ServiceException(CONFLICT, "Another competition is active");
+            }
+            throw exception;
+        }
     }
 
     User approved(long actorId) {

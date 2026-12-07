@@ -13,6 +13,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
@@ -65,6 +66,9 @@ class CompetitionConcurrencyTests {
 
     private final CompetitionService competitions;
     private final ScoringService scoring;
+    private final FinalizationService finalization;
+    private final DashboardService dashboard;
+    private final PublishedResults published;
     private final ActivityService activities;
     private final UserRepository users;
     private final HouseRepository houses;
@@ -72,10 +76,14 @@ class CompetitionConcurrencyTests {
     private final TransactionTemplate transactions;
 
     @Autowired
-    CompetitionConcurrencyTests(CompetitionService competitions, ScoringService scoring, ActivityService activities, UserRepository users,
+    CompetitionConcurrencyTests(CompetitionService competitions, ScoringService scoring, FinalizationService finalization,
+                                DashboardService dashboard, PublishedResults published, ActivityService activities, UserRepository users,
                                 HouseRepository houses, JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
         this.competitions = competitions;
         this.scoring = scoring;
+        this.finalization = finalization;
+        this.dashboard = dashboard;
+        this.published = published;
         this.activities = activities;
         this.users = users;
         this.houses = houses;
@@ -152,6 +160,148 @@ class CompetitionConcurrencyTests {
 
     private void assertOneWinner(Runnable first, Runnable second) throws Exception {
         assertEquals(1, successfulCalls(first, second));
+    }
+
+    @Test
+    void finishAndProfessorScoringSerializeInBothLockOrders() throws Exception {
+        for (boolean finishFirst : List.of(true, false)) {
+            Fixture fixture = createFixture();
+            try {
+                Runnable finish = () -> finalization.finishScoring(fixture.headmaster(), fixture.competition(), true);
+                Runnable score = () -> award(fixture);
+                CountDownLatch locked = new CountDownLatch(1);
+                CountDownLatch ready = new CountDownLatch(1);
+                try (var executor = Executors.newFixedThreadPool(2)) {
+                    var leader = executor.submit(() -> transactions.executeWithoutResult(status -> {
+                        jdbc.queryForObject("SELECT id FROM competitions WHERE id = ? FOR UPDATE",
+                                Long.class, fixture.competition());
+                        locked.countDown();
+                        await(ready);
+                        (finishFirst ? finish : score).run();
+                    }));
+                    var follower = executor.submit(() -> {
+                        await(locked);
+                        return attempt(finishFirst ? score : finish, ready, locked).call();
+                    });
+                    leader.get(15, TimeUnit.SECONDS);
+                    assertEquals(finishFirst ? 0 : 1, follower.get(15, TimeUnit.SECONDS));
+                }
+                assertEquals(finishFirst ? 0L : 1L, standalonePoints(fixture));
+                var events = dashboard.eventsAfter(fixture.competition(), 2, 10).events();
+                assertEquals(finishFirst ? List.of("SCORING_FINISHED") : List.of("SCORE_CHANGED", "SCORING_FINISHED"),
+                        events.stream().map(DashboardService.Event::kind).toList());
+            } finally {
+                clean(fixture);
+            }
+        }
+    }
+
+    @Test
+    void concurrentRevealsCreateOneRevisionAndOnePublicationEvent() throws Exception {
+        Fixture fixture = createFixture();
+        try {
+            award(fixture);
+            finalization.finishScoring(fixture.headmaster(), fixture.competition(), true);
+            Runnable reveal = () -> finalization.reveal(fixture.headmaster(), fixture.competition());
+            assertOneWinner(reveal, reveal);
+            assertEquals(1, published.history(fixture.competition(), null, 10).size());
+            assertEquals(List.of(1L), dashboard.eventsAfter(fixture.competition(), 0, 10).events().stream()
+                    .filter(event -> event.kind().equals("RESULT_PUBLISHED")).map(DashboardService.Event::resultRevision).toList());
+        } finally {
+            clean(fixture);
+        }
+    }
+
+    @Test
+    void failedPublicationEventRollsBackRevisionStateAndAudit() {
+        Fixture fixture = createFixture();
+        try {
+            award(fixture);
+            finalization.finishScoring(fixture.headmaster(), fixture.competition(), true);
+            var before = dashboard.snapshot(fixture.competition());
+            long auditBefore = auditCount(fixture);
+            reserveEventSequence(fixture, before.sequence() + 1);
+            assertThrows(DataIntegrityViolationException.class,
+                    () -> finalization.reveal(fixture.headmaster(), fixture.competition()));
+            assertEquals(before, dashboard.snapshot(fixture.competition()));
+            assertEquals(auditBefore, auditCount(fixture));
+            assertTrue(published.history(fixture.competition(), null, 10).isEmpty());
+        } finally {
+            clean(fixture);
+        }
+    }
+
+    @Test
+    void failedEqualizationEventRollsBackAllBonusesAuditAndCursor() {
+        Fixture fixture = createFixture();
+        try {
+            award(fixture);
+            var preview = finalization.previewEqualization(fixture.headmaster(), fixture.competition());
+            var before = dashboard.snapshot(fixture.competition());
+            long auditBefore = auditCount(fixture);
+            reserveEventSequence(fixture, preview.sequence() + 2);
+            assertThrows(DataIntegrityViolationException.class,
+                    () -> finalization.equalize(fixture.headmaster(), fixture.competition(), preview.sequence(), "Equalize"));
+            assertEquals(before, dashboard.snapshot(fixture.competition()));
+            assertEquals(auditBefore, auditCount(fixture));
+            assertEquals(1L, standalonePoints(fixture));
+            assertEquals(List.of(1L, 2L, 3L, 5L), sequences(fixture));
+        } finally {
+            clean(fixture);
+        }
+    }
+
+    @Test
+    void repeatableReadKeepsDashboardScoresAndCursorAtSameCommittedState() throws Exception {
+        Fixture fixture = createFixture();
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            TransactionTemplate read = new TransactionTemplate(transactions.getTransactionManager());
+            read.setReadOnly(true);
+            read.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+            read.executeWithoutResult(status -> {
+                long cursorBefore = cursor(fixture);
+                try {
+                    executor.submit(() -> award(fixture)).get(15, TimeUnit.SECONDS);
+                } catch (Exception exception) {
+                    throw new AssertionError(exception);
+                }
+                var snapshot = dashboard.snapshot(fixture.competition());
+                assertEquals(cursorBefore, snapshot.sequence());
+                assertEquals(0L, snapshot.currentScores().get(HouseCode.GRYFFINDOR));
+                assertTrue(dashboard.eventsAfter(fixture.competition(), cursorBefore, 10).events().isEmpty());
+            });
+            var latest = dashboard.snapshot(fixture.competition());
+            assertEquals(3L, latest.sequence());
+            assertEquals(20L, latest.currentScores().get(HouseCode.GRYFFINDOR));
+        } finally {
+            clean(fixture);
+        }
+    }
+
+    private void award(Fixture fixture) {
+        scoring.recordStandalone(fixture.professor(), fixture.competition(),
+                new ScoringService.StandaloneRequest(fixture.firstHouse(), BONUS, 20, "Teamwork", "finalization-award"));
+    }
+
+    private void reserveEventSequence(Fixture fixture, long sequence) {
+        jdbc.update("""
+                INSERT INTO score_events (competition_id, sequence, kind, occurred_at)
+                VALUES (?, ?, 'TEST_COLLISION', CURRENT_TIMESTAMP)
+                """, fixture.competition(), sequence);
+    }
+
+    private long auditCount(Fixture fixture) {
+        return jdbc.queryForObject("SELECT count(*) FROM point_operation_audit WHERE competition_id = ?",
+                Long.class, fixture.competition());
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertTrue(latch.await(10, TimeUnit.SECONDS));
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(exception);
+        }
     }
 
     @Test
@@ -311,6 +461,7 @@ class CompetitionConcurrencyTests {
     private void clean(Fixture fixture) {
         transactions.executeWithoutResult(status -> {
             jdbc.update("DELETE FROM score_events WHERE competition_id = ?", fixture.competition());
+            jdbc.update("DELETE FROM competition_result_revisions WHERE competition_id = ?", fixture.competition());
             jdbc.update("DELETE FROM point_operation_audit WHERE competition_id = ?", fixture.competition());
             jdbc.update("DELETE FROM point_transactions WHERE competition_id = ?", fixture.competition());
             jdbc.update("DELETE FROM activity_houses WHERE activity_id IN (SELECT id FROM activities WHERE competition_id = ?)",
