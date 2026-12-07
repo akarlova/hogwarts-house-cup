@@ -18,11 +18,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.CONFLICT;
+import static com.akarlova.hogwartshousecup.entity.PointTransactionType.BONUS;
+import static com.akarlova.hogwartshousecup.entity.PointTransactionType.PENALTY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -61,6 +64,7 @@ class CompetitionConcurrencyTests {
     }
 
     private final CompetitionService competitions;
+    private final ScoringService scoring;
     private final ActivityService activities;
     private final UserRepository users;
     private final HouseRepository houses;
@@ -68,9 +72,10 @@ class CompetitionConcurrencyTests {
     private final TransactionTemplate transactions;
 
     @Autowired
-    CompetitionConcurrencyTests(CompetitionService competitions, ActivityService activities, UserRepository users,
+    CompetitionConcurrencyTests(CompetitionService competitions, ScoringService scoring, ActivityService activities, UserRepository users,
                                 HouseRepository houses, JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
         this.competitions = competitions;
+        this.scoring = scoring;
         this.activities = activities;
         this.users = users;
         this.houses = houses;
@@ -146,6 +151,93 @@ class CompetitionConcurrencyTests {
     }
 
     private void assertOneWinner(Runnable first, Runnable second) throws Exception {
+        assertEquals(1, successfulCalls(first, second));
+    }
+
+    @Test
+    void concurrentRetriesShareOneAcceptedOperation() throws Exception {
+        Fixture fixture = createFixture();
+        try {
+            var request = new ScoringService.StandaloneRequest(fixture.firstHouse(), BONUS, 20, "Teamwork", "same-request");
+            var responses = new ConcurrentLinkedQueue<ScoringService.StandaloneResult>();
+            Runnable submit = () -> responses.add(scoring.recordStandalone(fixture.professor(), fixture.competition(), request));
+            assertEquals(2, successfulCalls(submit, submit));
+            assertEquals(1, responses.stream().filter(ScoringService.StandaloneResult::replayed).count());
+            assertEquals(1, responses.stream().map(ScoringService.StandaloneResult::originallyAccepted).distinct().count());
+            assertEquals(1L, standalonePoints(fixture));
+            assertEquals(1L, acceptedRequests(fixture));
+            assertEquals(List.of(1L, 2L, 3L), sequences(fixture));
+            assertEquals(3L, cursor(fixture));
+        } finally {
+            clean(fixture);
+        }
+    }
+
+    @Test
+    void concurrentDistinctRequestsUseCommittedSignedTotals() throws Exception {
+        Fixture fixture = createFixture();
+        try {
+            var bonus = new ScoringService.StandaloneRequest(fixture.firstHouse(), BONUS, 20, "Teamwork", "bonus");
+            var penalty = new ScoringService.StandaloneRequest(fixture.firstHouse(), PENALTY, -30, "Late arrival", "penalty");
+            assertEquals(2, successfulCalls(
+                    () -> scoring.recordStandalone(fixture.professor(), fixture.competition(), bonus),
+                    () -> scoring.recordStandalone(fixture.professor(), fixture.competition(), penalty)));
+            assertEquals(2L, standalonePoints(fixture));
+            assertEquals(2L, acceptedRequests(fixture));
+            assertEquals(List.of(1L, 2L, 3L, 4L), sequences(fixture));
+            var totals = jdbc.queryForList("""
+                    SELECT resulting_score FROM score_events WHERE competition_id = ?
+                    AND kind = 'SCORE_CHANGED' ORDER BY sequence
+                    """, Long.class, fixture.competition());
+            assertEquals(2, totals.size());
+            assertTrue(List.of(20L, -30L).contains(totals.getFirst()));
+            assertEquals(-10L, totals.getLast());
+            assertEquals(4L, cursor(fixture));
+        } finally {
+            clean(fixture);
+        }
+    }
+
+    @Test
+    void failedScoringEventRollsBackTheAcceptedRequestAndAllowsRetry() {
+        Fixture fixture = createFixture();
+        try {
+            var request = new ScoringService.StandaloneRequest(fixture.firstHouse(), BONUS, 20, "Teamwork", "retry");
+            jdbc.update("""
+                    INSERT INTO score_events (competition_id, sequence, kind, occurred_at)
+                    VALUES (?, 3, 'TEST_COLLISION', CURRENT_TIMESTAMP)
+                    """, fixture.competition());
+            assertThrows(DataIntegrityViolationException.class,
+                    () -> scoring.recordStandalone(fixture.professor(), fixture.competition(), request));
+            assertEquals(0L, standalonePoints(fixture));
+            assertEquals(0L, acceptedRequests(fixture));
+            assertEquals(2L, cursor(fixture));
+
+            jdbc.update("DELETE FROM score_events WHERE competition_id = ? AND kind = 'TEST_COLLISION'", fixture.competition());
+            var accepted = scoring.recordStandalone(fixture.professor(), fixture.competition(), request);
+            assertTrue(!accepted.replayed());
+            assertEquals(1L, standalonePoints(fixture));
+            assertEquals(1L, acceptedRequests(fixture));
+            assertEquals(List.of(1L, 2L, 3L), sequences(fixture));
+            assertEquals(3L, cursor(fixture));
+        } finally {
+            clean(fixture);
+        }
+    }
+
+    private long standalonePoints(Fixture fixture) {
+        return jdbc.queryForObject("SELECT count(*) FROM point_transactions WHERE competition_id = ?",
+                Long.class, fixture.competition());
+    }
+
+    private long acceptedRequests(Fixture fixture) {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM point_operation_audit
+                WHERE competition_id = ? AND action = 'STANDALONE_SCORE_ACCEPTED'
+                """, Long.class, fixture.competition());
+    }
+
+    private int successfulCalls(Runnable first, Runnable second) throws Exception {
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch go = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
@@ -154,7 +246,7 @@ class CompetitionConcurrencyTests {
             boolean bothReady = ready.await(10, TimeUnit.SECONDS);
             go.countDown();
             assertTrue(bothReady);
-            assertEquals(1, firstCall.get(15, TimeUnit.SECONDS) + secondCall.get(15, TimeUnit.SECONDS));
+            return firstCall.get(15, TimeUnit.SECONDS) + secondCall.get(15, TimeUnit.SECONDS);
         }
     }
 

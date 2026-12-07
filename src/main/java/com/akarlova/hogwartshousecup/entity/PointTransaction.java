@@ -77,6 +77,12 @@ public class PointTransaction {
         return id;
     }
 
+    public void recordCorrection(long deltaPoints, Instant updatedAt, User updatedBy) {
+        this.deltaPoints = deltaPoints;
+        this.updatedAt = updatedAt;
+        this.updatedBy = updatedBy;
+    }
+
     public Competition getCompetition() {
         return competition;
     }
