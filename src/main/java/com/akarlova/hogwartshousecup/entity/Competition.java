@@ -10,11 +10,15 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 @Entity
 @Table(name = "competitions")
@@ -53,6 +57,9 @@ public class Competition {
 
     @Column(name = "latest_published_revision")
     private Long latestPublishedRevision;
+
+    @OneToMany(mappedBy = "competition", fetch = FetchType.LAZY)
+    private Set<Activity> activities = new HashSet<>();
 
     protected Competition() {
     }
@@ -142,5 +149,9 @@ public class Competition {
 
     public Long getLatestPublishedRevision() {
         return latestPublishedRevision;
+    }
+
+    public Set<Activity> getActivities() {
+        return Collections.unmodifiableSet(activities);
     }
 }
