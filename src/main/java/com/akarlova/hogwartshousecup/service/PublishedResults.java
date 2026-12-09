@@ -1,10 +1,12 @@
 package com.akarlova.hogwartshousecup.service;
 
 import com.akarlova.hogwartshousecup.entity.HouseCode;
+import com.akarlova.hogwartshousecup.repository.CompetitionRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigInteger;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -21,6 +23,7 @@ import static com.akarlova.hogwartshousecup.entity.HouseCode.HUFFLEPUFF;
 import static com.akarlova.hogwartshousecup.entity.HouseCode.RAVENCLAW;
 import static com.akarlova.hogwartshousecup.entity.HouseCode.SLYTHERIN;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.INVALID_INPUT;
+import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.NOT_FOUND;
 
 @Service
 public class PublishedResults {
@@ -37,10 +40,56 @@ public class PublishedResults {
     public record Revision(long competitionId, long revision, Instant publishedAt, Outcome outcome) {
     }
 
-    private final JdbcTemplate jdbc;
+    public record HouseStatistics(HouseCode house, long gamesPlayed, long houseCups, BigInteger totalPoints) {
+    }
 
-    PublishedResults(JdbcTemplate jdbc) {
+    private final JdbcTemplate jdbc;
+    private final CompetitionAccess access;
+    private final CompetitionRepository competitions;
+
+    PublishedResults(JdbcTemplate jdbc, CompetitionAccess access, CompetitionRepository competitions) {
         this.jdbc = jdbc;
+        this.access = access;
+        this.competitions = competitions;
+    }
+
+    @Transactional(readOnly = true)
+    public Revision read(long actorId, long competitionId, Long revision) {
+        access.approved(actorId);
+        return (revision == null ? latest(competitionId) : find(competitionId, revision))
+                .orElseThrow(() -> new ServiceException(NOT_FOUND, "Published result not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Revision> readHistory(long actorId, long competitionId, Long beforeRevision, int limit) {
+        access.approved(actorId);
+        if (!competitions.existsById(competitionId)) {
+            throw new ServiceException(NOT_FOUND, "Competition not found");
+        }
+        return history(competitionId, beforeRevision, limit);
+    }
+
+    @Transactional(readOnly = true)
+    public List<HouseStatistics> houseStatistics(long actorId) {
+        access.approved(actorId);
+        return jdbc.query("""
+                WITH latest AS (
+                    SELECT r.*, greatest(gryffindor_score, slytherin_score, ravenclaw_score, hufflepuff_score) AS maximum
+                    FROM competitions c JOIN competition_result_revisions r
+                    ON r.competition_id = c.id AND r.revision = c.latest_published_revision
+                ), scores AS (
+                    SELECT h.code, points, maximum
+                    FROM latest CROSS JOIN LATERAL (VALUES
+                        ('GRYFFINDOR', gryffindor_score), ('SLYTHERIN', slytherin_score),
+                        ('RAVENCLAW', ravenclaw_score), ('HUFFLEPUFF', hufflepuff_score)
+                    ) AS h(code, points)
+                )
+                SELECT h.code, count(s.points) AS games, count(*) FILTER (WHERE s.points = s.maximum) AS cups,
+                       coalesce(sum(s.points), 0) AS total
+                FROM houses h LEFT JOIN scores s ON s.code = h.code
+                GROUP BY h.code ORDER BY h.code
+                """, (row, index) -> new HouseStatistics(HouseCode.valueOf(row.getString("code")),
+                row.getLong("games"), row.getLong("cups"), row.getBigDecimal("total").toBigIntegerExact()));
     }
 
     @Transactional(readOnly = true)

@@ -231,7 +231,8 @@ class CompetitionConcurrencyTests {
         try {
             award(fixture);
             finalization.finishScoring(fixture.headmaster(), fixture.competition(), true);
-            Runnable reveal = () -> finalization.reveal(fixture.headmaster(), fixture.competition());
+            long previewSequence = finalization.previewResult(fixture.headmaster(), fixture.competition()).sequence();
+            Runnable reveal = () -> finalization.reveal(fixture.headmaster(), fixture.competition(), previewSequence);
             assertOneWinner(reveal, reveal);
             assertEquals(1, published.history(fixture.competition(), null, 10).size());
             assertEquals(List.of(1L), dashboard.eventsAfter(fixture.competition(), 0, 10).events().stream()
@@ -251,7 +252,7 @@ class CompetitionConcurrencyTests {
             long auditBefore = auditCount(fixture);
             reserveEventSequence(fixture, before.sequence() + 1);
             assertThrows(DataIntegrityViolationException.class,
-                    () -> finalization.reveal(fixture.headmaster(), fixture.competition()));
+                    () -> finalization.reveal(fixture.headmaster(), fixture.competition(), before.sequence()));
             assertEquals(before, dashboard.snapshot(fixture.competition()));
             assertEquals(auditBefore, auditCount(fixture));
             assertTrue(published.history(fixture.competition(), null, 10).isEmpty());

@@ -100,7 +100,7 @@ class FinalizationServiceTests {
         assertEquals(FORBIDDEN, assertThrows(ServiceException.class,
                 () -> finalization.previewEqualization(professor, competition)).getKind());
         assertEquals(CONFLICT, assertThrows(ServiceException.class,
-                () -> finalization.reveal(headmaster, competition)).getKind());
+                () -> finalization.reveal(headmaster, competition, dashboard.snapshot(competition).sequence())).getKind());
         long tieBreaker = activities.createTieBreaker(professor, competition, QUIZ, null).activity().id();
         assertEquals(CONFLICT, assertThrows(ServiceException.class,
                 () -> finalization.finishScoring(headmaster, competition, true)).getKind());
@@ -198,13 +198,13 @@ class FinalizationServiceTests {
         }
         finalization.finishScoring(headmaster, competition, true);
         assertEquals(FORBIDDEN, assertThrows(ServiceException.class,
-                () -> finalization.reveal(professor, competition)).getKind());
+                () -> finalization.reveal(professor, competition, 0)).getKind());
         var preview = finalization.previewResult(headmaster, competition);
         assertEquals(type, preview.outcome().type());
         assertEquals(List.of(HouseCode.values()).subList(0, numberOfWinners), preview.outcome().winners());
         assertEquals(0, count("competition_result_revisions"));
         assertNull(dashboard.snapshot(competition).publishedResult());
-        var result = finalization.reveal(headmaster, competition);
+        var result = finalization.reveal(headmaster, competition, preview.sequence());
         assertEquals(1, result.revision());
         assertEquals(preview.outcome(), result.outcome());
         assertEquals(result, published.latest(competition).orElseThrow());
@@ -220,7 +220,7 @@ class FinalizationServiceTests {
             assertFalse(publicData.contains("\"" + privateField + "\""));
         }
         assertEquals(CONFLICT, assertThrows(ServiceException.class,
-                () -> finalization.reveal(headmaster, competition)).getKind());
+                () -> finalization.reveal(headmaster, competition, dashboard.snapshot(competition).sequence())).getKind());
     }
 
     @Test
@@ -228,7 +228,7 @@ class FinalizationServiceTests {
         long operation = adjustment(professor, GRYFFINDOR, 6, "First leader").originallyAccepted().operationId();
         adjustment(professor, SLYTHERIN, 4, "Second leader");
         finalization.finishScoring(headmaster, competition, true);
-        var first = finalization.reveal(headmaster, competition);
+        var first = finalization.reveal(headmaster, competition, dashboard.snapshot(competition).sequence());
         long other = createCompetition("Other Cup");
         createPlannedActivity(other);
         competitions.start(headmaster, other);
@@ -236,7 +236,7 @@ class FinalizationServiceTests {
                 () -> finalization.reopen(headmaster, competition, "Slot occupied")).getKind());
         adjustmentIn(other, headmaster, GRYFFINDOR, 1, "Other score");
         finalization.finishScoring(headmaster, other, true);
-        finalization.reveal(headmaster, other);
+        finalization.reveal(headmaster, other, finalization.previewResult(headmaster, other).sequence());
         assertEquals(FORBIDDEN, assertThrows(ServiceException.class,
                 () -> finalization.reopen(professor, competition, "Not authorized")).getKind());
 
@@ -249,7 +249,7 @@ class FinalizationServiceTests {
         assertEquals(first, correction.publishedResult());
         assertEquals(2L, correction.currentScores().get(GRYFFINDOR));
         assertEquals(6L, correction.publishedResult().outcome().scores().get(GRYFFINDOR));
-        var second = finalization.reveal(headmaster, competition);
+        var second = finalization.reveal(headmaster, competition, dashboard.snapshot(competition).sequence());
         assertEquals(2, second.revision());
         assertEquals(List.of(SLYTHERIN), second.outcome().winners());
         assertEquals(first, published.find(competition, 1).orElseThrow());
@@ -263,7 +263,7 @@ class FinalizationServiceTests {
     void dashboardPagesUseExclusiveCursorAndAnUnplayedCompetitionCannotBePublished() {
         finalization.finishScoring(headmaster, competition, true);
         assertEquals(CONFLICT, assertThrows(ServiceException.class,
-                () -> finalization.reveal(headmaster, competition)).getKind());
+                () -> finalization.reveal(headmaster, competition, dashboard.snapshot(competition).sequence())).getKind());
         var first = dashboard.eventsAfter(competition, 0, 1);
         var second = dashboard.eventsAfter(competition, first.nextCursor(), 1);
         assertTrue(first.hasMore());

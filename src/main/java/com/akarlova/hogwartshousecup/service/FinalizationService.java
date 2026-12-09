@@ -148,10 +148,13 @@ public class FinalizationService {
     }
 
     @Transactional
-    public PublishedResults.Revision reveal(long actorId, long competitionId) {
+    public PublishedResults.Revision reveal(long actorId, long competitionId, long previewSequence) {
         Competition competition = access.lock(competitionId);
         User actor = access.headmaster(actorId);
         requireStatus(competition, FINALIZING);
+        if (competition.getEventSequence() != previewSequence) {
+            throw new ServiceException(CONFLICT, "The result preview is stale");
+        }
         requireResolvedTieBreakers(competitionId);
         if (competition.getLatestPublishedRevision() == null && !points.existsByCompetitionId(competitionId)
                 && !activities.existsByCompetitionIdAndStatus(competitionId, COMPLETED)) {

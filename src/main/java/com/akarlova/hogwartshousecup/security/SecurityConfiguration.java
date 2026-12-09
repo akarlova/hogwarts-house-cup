@@ -87,7 +87,7 @@ class SecurityConfiguration {
                                 "/vendor/**", "/sounds/**", "/audio/**", "/favicon.ico").permitAll()
                         .requestMatchers("/actuator/**").denyAll()
                         .requestMatchers("/api/users/**", "/api/houses/**", "/admin/users/**", "/admin/ceremony/**",
-                                "/admin/houses/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
+                                "/admin/houses/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/v3/api-docs.yaml",
                                 "/api/competitions/{id}/settings", "/api/competitions/{id}/equalization-preview",
                                 "/api/competitions/{id}/result-preview", "/api/competitions/{id}/audit/**").hasRole("HEADMASTER")
                         .requestMatchers(POST, "/api/competitions/{id}/start", "/api/competitions/{id}/finish-scoring",
@@ -95,6 +95,7 @@ class SecurityConfiguration {
                                 "/api/competitions/{id}/correct-final-results", "/api/competitions",
                                 "/api/competitions/{id}/activities").hasRole("HEADMASTER")
                         .requestMatchers(HttpMethod.PUT, "/api/competitions/{id}", "/api/activities/{id}",
+                                "/api/activities/{id}/participants", "/api/activities/{id}/professors",
                                 "/api/point-transactions/{id}").hasRole("HEADMASTER")
                         .requestMatchers(HttpMethod.DELETE, "/api/competitions/{id}", "/api/activities/{id}",
                                 "/api/point-transactions/{id}").hasRole("HEADMASTER")

@@ -40,7 +40,7 @@ import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.NOT_FO
 public class ScoringService {
 
     public record StandaloneRequest(long houseId, @NotNull PointTransactionType type, long signedPoints,
-                                    @NotBlank @Size(max = 1000) String reason, @NotBlank String requestId) {
+                                    @NotBlank @Size(max = 1000) String reason, @NotBlank @Size(max = 128) String requestId) {
     }
 
     public record Receipt(long operationId, long houseId, PointTransactionType type, long signedPoints,
@@ -146,6 +146,11 @@ public class ScoringService {
         long resultingScore = resultingScore(point);
         journal.audit(competition, operationId, actor, "POINT_CANCELLED", before, null, reason.strip(), null);
         journal.scoreChanged(point, delta, resultingScore);
+    }
+
+    public PointView read(long actorId, long competitionId, long operationId) {
+        access.approved(actorId);
+        return view(findPoint(competitionId, operationId));
     }
 
     public Page<PointView> history(long actorId, long competitionId, Pageable pageable) {

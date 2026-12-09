@@ -9,6 +9,12 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
   sql:
     init:
       mode: never
@@ -28,3 +34,15 @@ management:
     web:
       exposure:
         include: health
+
+springdoc:
+  paths-to-match: /api/**
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+    disable-swagger-default-url: true
+    csrf:
+      enabled: true
+      cookie-name: SWAGGER-CSRF
+      header-name: X-CSRF-TOKEN
