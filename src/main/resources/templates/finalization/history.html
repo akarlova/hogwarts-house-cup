@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Published revisions', ~{::section})}">
+<section>
+<p><a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a></p>
+<h1>Published revisions</h1>
+<p th:if="${revisions.empty}">No published revisions on this page.</p>
+<ul>
+  <li th:each="revision : ${revisions}">
+    <a th:href="@{/admin/competitions/{id}/results/{revision}(id=${competition.id},revision=${revision.revision})}"
+       th:text="|Revision ${revision.revision} · ${revision.publishedAt}|"></a>
+  </li>
+</ul>
+<a th:if="${next != null}" th:href="@{/admin/competitions/{id}/results(id=${competition.id},before=${next})}">Older revisions</a>
+</section>
+</html>

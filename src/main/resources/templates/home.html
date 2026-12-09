@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Home', ~{::section})}">
+<section>
+<div class="hero">
+  <h1>Hogwarts House Cup</h1>
+  <p>Follow the competition, explore the houses, and see who takes home the House Cup.</p>
+  <a class="button" th:href="@{/display}">View standings</a>
+  <a class="button secondary" th:href="@{/houses}">Explore houses</a>
+</div>
+</section>
+</html>

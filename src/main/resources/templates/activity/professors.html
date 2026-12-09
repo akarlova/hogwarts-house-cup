@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Professor assignments', ~{::section})}">
+<section>
+<h1>Edit assignments</h1>\n<form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
+  <div th:replace="~{fragments/layout :: errors}"></div>
+  <fieldset th:if="${professors != null}">
+  <legend>Responsible professors</legend>
+  <p th:if="${professors.empty}">No approved professors are available.</p>
+  <label class="check" th:each="professor : ${professors}">
+    <input type="checkbox" th:field="*{professorIds}" th:value="${professor.id}">
+    <span th:text="${professor.username}"></span>
+  </label>
+  <p class="field-error" th:errors="*{professorIds}"></p>
+</fieldset>
+  <button type="submit">Save assignments</button>
+</form>
+</section>
+</html>

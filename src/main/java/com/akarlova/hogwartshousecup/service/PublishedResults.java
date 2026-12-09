@@ -72,6 +72,11 @@ public class PublishedResults {
     @Transactional(readOnly = true)
     public List<HouseStatistics> houseStatistics(long actorId) {
         access.approved(actorId);
+        return publicHouseStatistics();
+    }
+
+    @Transactional(readOnly = true)
+    public List<HouseStatistics> publicHouseStatistics() {
         return jdbc.query("""
                 WITH latest AS (
                     SELECT r.*, greatest(gryffindor_score, slytherin_score, ravenclaw_score, hufflepuff_score) AS maximum

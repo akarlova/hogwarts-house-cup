@@ -13,17 +13,23 @@ public final class AccountPrincipal extends org.springframework.security.core.us
     private static final long serialVersionUID = 1L;
 
     private final long actorId;
+    private final boolean mustChangePassword;
     private final String credentialFingerprint;
 
     AccountPrincipal(User account) {
         super(account.getUsername(), account.getPasswordHash(), account.getStatus() == UserStatus.APPROVED,
                 true, true, true, List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name())));
         actorId = account.getId();
+        mustChangePassword = account.isMustChangePassword();
         credentialFingerprint = AccountCredentials.fingerprint(account.getPasswordHash());
     }
 
     public long actorId() {
         return actorId;
+    }
+
+    boolean mustChangePassword() {
+        return mustChangePassword;
     }
 
     boolean matches(User current) {

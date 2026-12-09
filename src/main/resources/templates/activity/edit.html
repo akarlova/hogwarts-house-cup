@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Edit activity', ~{::section})}">
+<section>
+<h1>Edit activity</h1>\n<form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
+  <div th:replace="~{fragments/layout :: errors}"></div>
+  <label>Activity name
+  <input type="text" th:field="*{name}">
+  <span class="field-error" th:errors="*{name}"></span>
+</label>
+<label>Description
+  <textarea th:field="*{description}" rows="3"></textarea>
+  <span class="field-error" th:errors="*{description}"></span>
+</label>
+<label>Maximum points per house
+  <input type="number" th:field="*{maxPointsPerHouse}" min="1">
+  <span class="field-error" th:errors="*{maxPointsPerHouse}"></span>
+</label>
+  <button type="submit">Save</button>
+</form>
+</section>
+</html>

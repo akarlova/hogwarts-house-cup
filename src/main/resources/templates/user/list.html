@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Professor accounts', ~{::section})}">
+<section>
+<h1>User accounts</h1>
+<p th:if="${page.empty}">No accounts on this page.</p>
+<div class="table-wrap" th:unless="${page.empty}">
+<table>
+  <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>House</th></tr></thead>
+  <tbody>
+    <tr th:each="account : ${page.content}">
+      <td><a th:href="@{/admin/users/{id}(id=${account.id})}" th:text="${account.username}"></a></td>
+      <td th:text="${account.role}"></td>
+      <td><span class="status" th:text="${account.status}"></span></td>
+      <td th:text="${account.houseCode ?: 'None'}"></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<div th:replace="~{fragments/layout :: pagination}"></div>
+</section>
+</html>

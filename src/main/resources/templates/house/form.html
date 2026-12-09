@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('House metadata', ~{::section})}">
+<section>
+<h1 th:text="${editing ? 'Edit house metadata' : 'Create a canonical house'}"></h1>
+<form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
+  <div th:replace="~{fragments/layout :: errors}"></div>
+  <input th:if="${editing}" type="hidden" th:field="*{code}">
+<label th:unless="${editing}">House code
+  <select th:field="*{code}">
+    <option value="">Select a house</option>
+    <option th:each="code : ${codes}" th:value="${code}" th:text="${code}"></option>
+  </select>
+  <span class="field-error" th:errors="*{code}"></span>
+</label>
+<label>House name
+  <input type="text" th:field="*{metadata.name}">
+  <span class="field-error" th:errors="*{metadata.name}"></span>
+</label>
+<label>Founder
+  <input type="text" th:field="*{metadata.founder}">
+  <span class="field-error" th:errors="*{metadata.founder}"></span>
+</label>
+<label>Motto
+  <input type="text" th:field="*{metadata.motto}">
+  <span class="field-error" th:errors="*{metadata.motto}"></span>
+</label>
+<label>Description
+  <textarea th:field="*{metadata.description}" rows="3"></textarea>
+  <span class="field-error" th:errors="*{metadata.description}"></span>
+</label>
+<label>Primary color (hex)
+  <input type="text" th:field="*{metadata.primaryColor}">
+  <span class="field-error" th:errors="*{metadata.primaryColor}"></span>
+</label>
+<label>Secondary color (hex)
+  <input type="text" th:field="*{metadata.secondaryColor}">
+  <span class="field-error" th:errors="*{metadata.secondaryColor}"></span>
+</label>
+<label>Gemstone
+  <input type="text" th:field="*{metadata.gemstoneName}">
+  <span class="field-error" th:errors="*{metadata.gemstoneName}"></span>
+</label>
+<label>Local crest image path (optional)
+  <input type="text" th:field="*{metadata.crestImage}">
+  <span class="field-error" th:errors="*{metadata.crestImage}"></span>
+</label>
+<label>Local banner image path (optional)
+  <input type="text" th:field="*{metadata.bannerImage}">
+  <span class="field-error" th:errors="*{metadata.bannerImage}"></span>
+</label>
+<label>Local gemstone image path (optional)
+  <input type="text" th:field="*{metadata.gemstoneImage}">
+  <span class="field-error" th:errors="*{metadata.gemstoneImage}"></span>
+</label>
+  <button type="submit">Save</button>
+</form>
+</section>
+</html>

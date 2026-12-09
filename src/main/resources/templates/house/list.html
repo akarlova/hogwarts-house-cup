@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Hogwarts houses', ~{::section})}">
+<section>
+<h1>Hogwarts houses</h1>
+<p th:if="${houses.empty}">No houses are available.</p>
+<div class="cards">
+  <article class="score-card" th:each="house : ${houses}" th:style="|--house-color: ${house.metadata.primaryColor}|">
+    <h2><a th:href="@{/houses/{id}(id=${house.id})}" th:text="${house.metadata.name}"></a></h2>
+    <p th:text="${house.metadata.motto}"></p>
+  </article>
+</div>
+</section>
+</html>

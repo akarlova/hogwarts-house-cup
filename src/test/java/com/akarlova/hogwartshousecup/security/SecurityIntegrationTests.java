@@ -351,6 +351,199 @@ class SecurityIntegrationTests {
         }
     }
 
+
+    @Test
+    void mvcAccountsRenderFormsAndRevokeSessionsAfterMandatoryAndVoluntaryChanges() throws Exception {
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(html("Hogwarts House Cup"));
+        mvc.perform(get("/houses")).andExpect(status().isOk()).andExpect(html("Gryffindor"));
+        mvc.perform(get("/display")).andExpect(status().isOk()).andExpect(html("No competition is available"));
+        mvc.perform(get("/admin")).andExpect(redirectedUrl("/login"));
+        remember(mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(html("name=\"_csrf\"")).andReturn());
+
+        Browser visitor = csrf(null);
+        api(post("/register"), visitor, 400);
+        mvc.perform(post("/register").cookie(visitor.session()).header(visitor.header(), visitor.token())
+                        .param("username", "preserved-name").param("password", INITIAL))
+                .andExpect(status().isBadRequest()).andExpect(html("must not be blank"))
+                .andExpect(html("preserved-name"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(INITIAL))));
+        mvc.perform(post("/register").cookie(visitor.session()).header(visitor.header(), visitor.token())
+                        .param("username", PROFESSOR).param("password", INITIAL).param("passwordConfirmation", INITIAL))
+                .andExpect(redirectedUrl("/registration-pending"));
+        mvc.perform(get("/registration-pending")).andExpect(status().isOk()).andExpect(html("pending approval"));
+        login(PROFESSOR, INITIAL, false);
+
+        users.initializeHeadmaster(HEADMASTER, INITIAL, true);
+        Browser first = login(HEADMASTER, INITIAL, true);
+        Browser second = login(HEADMASTER, INITIAL, true);
+        mvc.perform(get("/admin/competitions").cookie(first.session())).andExpect(redirectedUrl("/profile/password"));
+        mvc.perform(get("/profile/password").cookie(first.session())).andExpect(status().isOk())
+                .andExpect(html("Change your initial password"));
+        mvc.perform(get("/api/users").cookie(first.session())).andExpect(status().isForbidden());
+        mvc.perform(post("/profile/password").cookie(first.session())).andExpect(status().isForbidden());
+        mvc.perform(passwordForm(first, "wrong-password", UPDATED))
+                .andExpect(status().isForbidden()).andExpect(html("Current password is incorrect"));
+        mvc.perform(passwordForm(first, INITIAL, UPDATED, "does-not-match"))
+                .andExpect(status().isBadRequest()).andExpect(html("Password confirmation does not match"));
+        mvc.perform(passwordForm(first, INITIAL, UPDATED)).andExpect(redirectedUrl("/login?passwordChanged"));
+        assertEquals(0L, sessionCount(HEADMASTER));
+        mvc.perform(get("/profile").cookie(second.session())).andExpect(redirectedUrl("/login"));
+        remember(mvc.perform(get("/login?passwordChanged")).andExpect(status().isOk())
+                .andExpect(html("Password changed. Log in with your new password.")).andReturn());
+        Browser admin = login(HEADMASTER, UPDATED, true);
+        long professorId = repository.findByUsername(PROFESSOR).orElseThrow().getId();
+        mvc.perform(get("/admin/users").cookie(admin.session())).andExpect(status().isOk()).andExpect(html(PROFESSOR));
+        mvc.perform(get("/admin/users/{id}/edit", professorId).cookie(admin.session()))
+                .andExpect(status().isOk()).andExpect(html("Edit professor"));
+        api(post("/admin/users/{id}/edit", professorId).param("username", PROFESSOR), admin, 302);
+        api(post("/admin/users/{id}/approve", professorId), admin, 302);
+        Browser professor = login(PROFESSOR, INITIAL, true);
+        Browser otherProfessor = login(PROFESSOR, INITIAL, true);
+        mvc.perform(get("/profile").cookie(professor.session())).andExpect(status().isOk()).andExpect(html(PROFESSOR))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Manage houses"))));
+        mvc.perform(get("/admin/users").cookie(professor.session())).andExpect(status().isForbidden());
+        mvc.perform(passwordForm(professor, INITIAL, UPDATED)).andExpect(redirectedUrl("/login?passwordChanged"));
+        assertEquals(0L, sessionCount(PROFESSOR));
+        mvc.perform(get("/profile").cookie(otherProfessor.session())).andExpect(redirectedUrl("/login"));
+        Browser changed = login(PROFESSOR, UPDATED, true);
+        mvc.perform(post("/logout").cookie(changed.session()).header(changed.header(), changed.token()))
+                .andExpect(redirectedUrl("/login?logout"));
+        mvc.perform(get("/profile").cookie(changed.session())).andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void mvcCompetitionWorkflowRendersCrudScoringAndVersionedPublication() throws Exception {
+        assertEquals("hogwarts_house_cup_test", jdbc.queryForObject("SELECT current_database()", String.class));
+        assertEquals("hogwarts_test", jdbc.queryForObject("SELECT current_user", String.class));
+        users.initializeHeadmaster(HEADMASTER, INITIAL, true);
+        long adminId = repository.findByUsername(HEADMASTER).orElseThrow().getId();
+        users.changePassword(adminId, new UserService.PasswordChange(INITIAL, UPDATED, UPDATED));
+        Browser admin = login(HEADMASTER, UPDATED, true);
+        long professorId = users.register(new UserService.Registration(PROFESSOR, INITIAL, INITIAL, null)).id();
+        users.approve(adminId, professorId);
+        Browser professor = login(PROFESSOR, INITIAL, true);
+
+        String manage = "/admin/manage/competitions";
+        long competition = 0;
+        long discard = 0;
+        try {
+            mvc.perform(get("/admin").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("Management dashboard"));
+            mvc.perform(get(manage + "/new").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("Game date"));
+            api(post(manage + "/new").param("name", "MVC Winter Cup"), admin, 400);
+            api(post(manage + "/new").param("name", "MVC Winter Cup").param("gameDate", "2026-12-24"), professor, 403);
+            String details = api(post(manage + "/new").param("name", "MVC Winter Cup").param("gameDate", "2026-12-24"),
+                    admin, 302).getResponse().getRedirectedUrl();
+            competition = Long.parseLong(details.substring(details.lastIndexOf('/') + 1));
+            String edit = manage + "/" + competition;
+            String draft = api(post(manage + "/new").param("name", "Discard this draft").param("gameDate", "2026-12-24"),
+                    admin, 302).getResponse().getRedirectedUrl();
+            discard = Long.parseLong(draft.substring(draft.lastIndexOf('/') + 1));
+            api(post(manage + "/" + discard + "/delete"), admin, 302);
+            mvc.perform(get(draft).cookie(admin.session())).andExpect(status().isNotFound())
+                    .andExpect(html("Competition not found"));
+            mvc.perform(get(details).cookie(admin.session())).andExpect(status().isOk()).andExpect(html("MVC Winter Cup"));
+            mvc.perform(get(edit + "/edit").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("2026-12-24"));
+            api(post(edit + "/edit").param("name", "Winter Quiz Cup").param("gameDate", "2026-12-24"), admin, 302);
+            mvc.perform(get(edit + "/settings/edit").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("Enable sound"));
+            api(post(edit + "/settings/edit").param("soundEnabled", "true").param("gryffindorTeamLabel", "Winter Lions"),
+                    admin, 302);
+            mvc.perform(get(edit + "/settings").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("Winter Lions"));
+
+            long house = jdbc.queryForObject("SELECT id FROM houses WHERE code = 'GRYFFINDOR'", Long.class);
+            mvc.perform(get("/houses/{id}", house)).andExpect(status().isOk()).andExpect(html("Published games"));
+            mvc.perform(get("/admin/houses/{id}/edit", house).cookie(admin.session()))
+                    .andExpect(status().isOk()).andExpect(html("Primary color"));
+            mvc.perform(get(edit + "/activities/new").cookie(admin.session()))
+                    .andExpect(status().isOk()).andExpect(html("Participating houses"));
+            MvcResult missingMax = api(post(edit + "/activities/new").param("details.name", "Winter quiz")
+                    .param("houseIds", Long.toString(house)), admin, 400);
+            org.junit.jupiter.api.Assertions.assertTrue(missingMax.getResponse().getContentAsString().contains("must not be null"));
+            String activity = api(post(edit + "/activities/new").param("details.name", "Winter quiz")
+                    .param("details.maxPointsPerHouse", "20").param("houseIds", Long.toString(house)), admin, 302)
+                    .getResponse().getRedirectedUrl();
+            mvc.perform(get(activity).cookie(professor.session())).andExpect(status().isOk()).andExpect(html("Winter quiz"));
+            String editActivity = edit + "/activities/" + activity.substring(activity.lastIndexOf('/') + 1);
+            mvc.perform(get(editActivity + "/professors").cookie(admin.session()))
+                    .andExpect(status().isOk()).andExpect(html(PROFESSOR));
+            api(post(edit + "/activities/new").param("details.name", "Unfinished activity")
+                    .param("details.maxPointsPerHouse", "10").param("houseIds", Long.toString(house)), admin, 302);
+            api(post(edit + "/start"), admin, 302);
+            api(post(activity + "/start"), professor, 302);
+            mvc.perform(get(activity + "/results").cookie(professor.session()))
+                    .andExpect(status().isOk()).andExpect(html("from 0 to 20"));
+            mvc.perform(post(activity + "/results").cookie(professor.session()).header(professor.header(), professor.token())
+                            .param("scores[" + house + "]", ""))
+                    .andExpect(status().isBadRequest()).andExpect(html("Enter a score"));
+            mvc.perform(post(activity + "/results").cookie(professor.session()).header(professor.header(), professor.token()))
+                    .andExpect(status().isBadRequest()).andExpect(html("Enter a score"));
+            api(post(activity + "/results").param("scores[" + house + "]", "0"), professor, 302);
+
+            String pointForm = details + "/points/new";
+            MvcResult newPoint = mvc.perform(get(pointForm).cookie(professor.session()))
+                    .andExpect(status().isOk()).andExpect(html("Record points")).andReturn();
+            String requestId = hiddenValue(newPoint, "requestId");
+            for (int attempt = 0; attempt < 2; attempt++) {
+                api(post(pointForm).param("houseId", Long.toString(house)).param("type", "PENALTY")
+                        .param("points", "3").param("reason", "Quiz penalty").param("requestId", requestId), professor, 302);
+            }
+            mvc.perform(get("/display")).andExpect(status().isOk()).andExpect(html(">-3<"));
+            mvc.perform(get(details + "/points").cookie(professor.session())).andExpect(status().isOk()).andExpect(html("PENALTY"));
+
+            String ceremony = "/admin/ceremony/" + competition;
+            api(post(ceremony + "/finish"), professor, 403);
+            mvc.perform(get(ceremony).cookie(admin.session())).andExpect(status().isOk())
+                    .andExpect(html("1 ordinary activities are still unfinished"));
+            api(post(ceremony + "/finish"), admin, 409);
+            api(post(ceremony + "/finish").param("acknowledgeUnfinished", "true"), admin, 302);
+            mvc.perform(get(ceremony + "/equalize").cookie(admin.session()))
+                    .andExpect(status().isOk()).andExpect(html("Equalization preview"));
+            mvc.perform(get(edit + "/audit").cookie(admin.session())).andExpect(status().isOk())
+                    .andExpect(html("STANDALONE_SCORE_ACCEPTED"));
+            String oldPreview = hiddenValue(mvc.perform(get(ceremony + "/reveal").cookie(admin.session()))
+                    .andExpect(status().isOk()).andExpect(html("This outcome is private")).andReturn(), "previewSequence");
+            api(post(pointForm).param("houseId", Long.toString(house)).param("type", "HEADMASTER_BONUS")
+                    .param("points", "5").param("reason", "Final bonus").param("requestId", "mvc-final-bonus"), admin, 302);
+            mvc.perform(post(ceremony + "/reveal").cookie(admin.session()).header(admin.header(), admin.token())
+                            .param("previewSequence", oldPreview))
+                    .andExpect(status().isConflict()).andExpect(html("The result preview is stale")).andExpect(html("Load a fresh preview"));
+            mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(html("Results have not been published yet."));
+            String currentPreview = hiddenValue(mvc.perform(get(ceremony + "/reveal").cookie(admin.session()))
+                    .andExpect(status().isOk()).andReturn(), "previewSequence");
+            api(post(ceremony + "/reveal").param("previewSequence", currentPreview), admin, 302);
+            mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(html("House Cup winner"));
+            mvc.perform(get(details + "/results/1").cookie(professor.session()))
+                    .andExpect(status().isOk()).andExpect(html("Revision 1"));
+            api(post(ceremony + "/reopen").param("reason", "Review a correction"), admin, 302);
+            mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(html("This revision remains official"));
+        } finally {
+            cleanCompetition(competition);
+            cleanCompetition(discard);
+        }
+    }
+
+    private MockHttpServletRequestBuilder passwordForm(Browser browser, String current, String next) {
+        return passwordForm(browser, current, next, next);
+    }
+
+    private MockHttpServletRequestBuilder passwordForm(Browser browser, String current, String next, String confirmation) {
+        return post("/profile/password").cookie(browser.session()).header(browser.header(), browser.token())
+                .param("currentPassword", current).param("newPassword", next).param("passwordConfirmation", confirmation);
+    }
+
+    private static org.springframework.test.web.servlet.ResultMatcher html(String expected) {
+        return org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                .string(org.hamcrest.Matchers.containsString(expected));
+    }
+
+    private static String hiddenValue(MvcResult result, String name) throws Exception {
+        var pattern = java.util.regex.Pattern.compile("name=\"" + name + "\" value=\"([^\"]+)\"");
+        var matcher = pattern.matcher(result.getResponse().getContentAsString());
+        assertTrue(matcher.find(), "The rendered form must include " + name);
+        return matcher.group(1);
+    }
+
     private static Map<String, Object> adjustment(long competition, long house, String type, String requestId, long claimedActor) {
         return Map.of("competitionId", competition, "houseId", house, "type", type, "points", 5,
                 "reason", "Teamwork", "requestId", requestId, "actorId", claimedActor);
@@ -386,9 +579,11 @@ class SecurityIntegrationTests {
 
     private Browser login(String username, String password, boolean success) throws Exception {
         Browser browser = csrf(null);
+        String destination = success && repository.findByNormalizedUsername(AccountCredentials.normalizeUsername(username))
+                .getFirst().isMustChangePassword() ? "/profile/password" : "/admin";
         MvcResult result = mvc.perform(post("/login").cookie(browser.session())
                         .param("username", username).param("password", password).header(browser.header(), browser.token()))
-                .andExpect(redirectedUrl(success ? "/api/auth/me" : "/login?error")).andReturn();
+                .andExpect(redirectedUrl(success ? destination : "/login?error")).andReturn();
         Cookie after = remember(result);
         if (!success) {
             return null;

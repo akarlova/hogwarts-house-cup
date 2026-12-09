@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 import static com.akarlova.hogwartshousecup.entity.UserRole.HEADMASTER;
@@ -150,6 +151,12 @@ public class UserService {
             throw new ServiceException(INVALID_INPUT, "User history requires pagination and supported sort fields");
         }
         return users.findAll(pageable).map(UserService::view);
+    }
+
+    public List<Account> approvedProfessors(long actorId) {
+        access.headmaster(actorId);
+        return users.findAllByRoleAndStatusOrderByUsername(PROFESSOR, APPROVED).stream()
+                .map(UserService::view).toList();
     }
 
     public Account read(long actorId, long userId) {

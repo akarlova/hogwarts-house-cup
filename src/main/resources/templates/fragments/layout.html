@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="page(title, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${title} · Hogwarts House Cup|">Hogwarts House Cup</title>
+  <link rel="stylesheet" th:href="@{/css/house-cup.css}">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" th:href="@{/}">Hogwarts House Cup</a>
+    <nav aria-label="Main navigation">
+      <a th:href="@{/houses}">Houses</a>
+      <a th:href="@{/display}">Standings</a>
+      <a th:href="@{/display/result}">Results</a>
+      <th:block sec:authorize="isAnonymous()">
+        <a th:href="@{/register}">Register</a>
+        <a th:href="@{/login}">Log in</a>
+      </th:block>
+      <th:block sec:authorize="isAuthenticated()">
+        <a th:href="@{/admin}">Management</a>
+        <a th:href="@{/admin/competitions}">Competitions</a>
+        <a th:href="@{/profile}">Account</a>
+        <form method="post" th:action="@{/logout}" class="inline"><button type="submit">Log out</button></form>
+      </th:block>
+      <th:block sec:authorize="hasRole('HEADMASTER')">
+        <a th:href="@{/admin/users}">Users</a>
+        <a th:href="@{/admin/houses}">Manage houses</a>
+      </th:block>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <p class="notice success" role="status" th:if="${success}" th:text="${success}"></p>
+  <th:block th:replace="${content}"></th:block>
+</main>
+</body>
+</html>
+<div th:fragment="errors" class="notice danger" role="alert" th:if="${#fields.hasAnyErrors()}">
+  <p>Check the highlighted fields and try again.</p>
+  <ul>
+    <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
+  </ul>
+</div>
+<div th:fragment="pagination" class="pagination">
+  <form method="get" th:action="@{${listPath}}" class="inline">
+    <input th:if="${houseId != null}" type="hidden" name="houseId" th:value="${houseId}">
+    <label>Sort by
+      <select name="sort">
+        <option th:each="field : ${sortFields}" th:value="${field}" th:text="${field}" th:selected="${field == sort}"></option>
+      </select>
+    </label>
+    <button type="submit">Apply</button>
+  </form>
+  <span th:if="${page.totalPages > 0}" th:text="|Page ${page.number + 1} of ${page.totalPages}|"></span>
+  <a th:if="${page.hasPrevious()}" th:href="@{${listPath}(page=${page.number - 1},sort=${sort},houseId=${houseId})}">Previous</a>
+  <a th:if="${page.hasNext()}" th:href="@{${listPath}(page=${page.number + 1},sort=${sort},houseId=${houseId})}">Next</a>
+</div>
+<div th:fragment="scoreCards(houses, scores)" class="cards">
+  <article class="score-card" th:each="house : ${houses}" th:style="|--house-color: ${house.metadata.primaryColor}|">
+    <h3 th:text="${house.metadata.name}"></h3>
+    <p class="score" th:text="${scores.get(house.code)}">0</p>
+  </article>
+</div>
+<div th:fragment="outcome(outcome, houses)">
+  <h3 th:switch="${outcome.type.name()}">
+    <span th:case="'SINGLE_WINNER'">House Cup winner</span>
+    <span th:case="'SHARED_WIN'">Shared victory</span>
+    <span th:case="'ALL_HOUSES_WIN'">All four houses win</span>
+  </h3>
+  <ul class="winners">
+    <li th:each="house : ${houses}" th:if="${outcome.winners.contains(house.code)}" th:text="${house.metadata.name}"></li>
+  </ul>
+  <div th:replace="~{fragments/layout :: scoreCards(${houses}, ${outcome.scores})}"></div>
+</div>

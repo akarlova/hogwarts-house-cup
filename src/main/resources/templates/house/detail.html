@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('House details', ~{::section})}">
+<section>
+<p><a th:href="@{/houses}">Hogwarts houses</a></p>
+<article class="score-card" th:style="|--house-color: ${house.metadata.primaryColor}|">
+  <h1 th:text="${house.metadata.name}"></h1>
+  <p th:text="${house.metadata.motto}"></p>
+  <p th:text="${house.metadata.description}"></p>
+  <dl class="details">
+    <dt>Founder</dt><dd th:text="${house.metadata.founder}"></dd>
+    <dt>Gemstone</dt><dd th:text="${house.metadata.gemstoneName}"></dd>
+    <dt>Current points</dt><dd th:text="${points ?: 'No competition'}"></dd>
+    <dt>Published games</dt><dd th:text="${statistics == null ? 0 : statistics.gamesPlayed}"></dd>
+    <dt>House Cups</dt><dd th:text="${statistics == null ? 0 : statistics.houseCups}"></dd>
+    <dt>Total published points</dt><dd th:text="${statistics == null ? 0 : statistics.totalPoints}"></dd>
+  </dl>
+  <p sec:authorize="hasRole('HEADMASTER')"><a th:href="@{/admin/houses/{id}/edit(id=${house.id})}">Edit house metadata</a></p>
+</article>
+</section>
+</html>

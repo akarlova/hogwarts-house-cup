@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Manage houses', ~{::section})}">
+<section>
+<h1>Manage houses</h1>
+<p th:unless="${canCreate}">All canonical houses are present.</p>
+<p th:if="${canCreate}"><a class="button" th:href="@{/admin/houses/new}">Create missing house</a></p>
+<p>Deletion is available only for houses without historical references and outside an active competition.</p>
+<div class="table-wrap" th:unless="${houses.empty}">
+<table>
+  <thead><tr><th>House</th><th>Actions</th></tr></thead>
+  <tbody>
+  <tr th:each="house : ${houses}">
+    <td><a th:href="@{/houses/{id}(id=${house.id})}" th:text="${house.metadata.name}"></a></td>
+    <td class="actions">
+      <a th:href="@{/admin/houses/{id}/edit(id=${house.id})}">Edit</a>
+      <form method="post" class="inline"  th:action="@{/admin/houses/{id}/delete(id=${house.id})}"><button type="submit">Delete eligible house</button></form>
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
+</section>
+</html>

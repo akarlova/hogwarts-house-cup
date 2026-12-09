@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Scoring history', ~{::section})}">
+<section>
+<p><a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a></p>
+<h1>Scoring history</h1>
+<div class="actions">
+  <a class="button" th:if="${competition.status.name() == 'IN_PROGRESS'}"
+      th:href="@{/admin/competitions/{id}/points/new(id=${competition.id})}">Record bonus or penalty</a>
+  <a class="button" sec:authorize="hasRole('HEADMASTER')" th:if="${competition.status.name() == 'FINALIZING'}"
+      th:href="@{/admin/competitions/{id}/points/new(id=${competition.id})}">Record final adjustment</a>
+  <form method="get" th:action="@{${listPath}}" class="inline">
+    <input type="hidden" name="sort" th:value="${sort}">
+    <label>House <select name="houseId">
+      <option value="">All houses</option>
+      <option th:each="house : ${houses}" th:value="${house.id}" th:text="${house.metadata.name}" th:selected="${house.id == houseId}"></option>
+    </select></label>
+    <button type="submit">Filter</button>
+  </form>
+</div>
+<p th:if="${page.empty}">No scoring operations on this page.</p>
+<div class="table-wrap" th:unless="${page.empty}">
+<table>
+  <thead><tr><th>Operation</th><th>House</th><th>Points</th><th>Recorded by</th></tr></thead>
+  <tbody>
+  <tr th:each="point : ${page.content}">
+    <td><a th:href="@{/admin/competitions/{cid}/points/{id}(cid=${competition.id},id=${point.id})}" th:text="${point.type}"></a></td>
+    <td th:text="${point.houseCode}"></td><td th:text="${point.deltaPoints}"></td><td th:text="${point.authorUsername}"></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<div th:replace="~{fragments/layout :: pagination}"></div>
+</section>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Equalization preview', ~{::section})}">
+<section>
+<p><a th:href="@{/admin/ceremony/{id}(id=${preview.competitionId})}">Finalization</a></p>
+<h1>Equalization preview</h1>
+<p th:text="|Target score: ${preview.target}|"></p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>House</th><th>Current score</th><th>Bonus</th><th>Expected score</th></tr></thead>
+  <tbody><tr th:each="row : ${preview.houses}">
+    <td th:text="${row.house}"></td><td th:text="${row.currentScore}"></td>
+    <td th:text="${row.requiredBonus}"></td><td th:text="${row.expectedScore}"></td>
+  </tr></tbody>
+</table>
+</div>
+<p><a th:href="@{/admin/ceremony/{id}/equalize(id=${preview.competitionId})}">Load a fresh preview</a></p>
+<form method="post" th:action="@{/admin/ceremony/{id}/equalize(id=${preview.competitionId})}" th:object="${form}" class="editor">
+  <div th:replace="~{fragments/layout :: errors}"></div>
+  <input type="hidden" th:field="*{previewSequence}">
+<label>Reason
+  <textarea th:field="*{reason}" rows="3"></textarea>
+  <span class="field-error" th:errors="*{reason}"></span>
+</label>
+  <button type="submit">Confirm equalization</button>
+</form>
+</section>
+</html>

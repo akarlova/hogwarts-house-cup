@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Administrative audit', ~{::section})}">
+<section>
+<p><a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a></p>
+<h1>Administrative audit</h1>
+<p th:if="${page.empty}">There are no audit entries on this page.</p>
+<div class="table-wrap" th:unless="${page.empty}">
+<table>
+  <thead><tr><th>Action</th><th>Actor ID</th><th>Time</th><th>Details</th></tr></thead>
+  <tbody>
+  <tr th:each="entry : ${page.content}">
+    <td th:text="${entry.action}"></td><td th:text="${entry.actorId}"></td><td th:text="${entry.occurredAt}"></td>
+    <td>
+      <details><summary th:text="${entry.reason ?: 'View change'}"></summary>
+        <p th:if="${entry.operationId != null}" th:text="|Operation #${entry.operationId}|"></p>
+        <p>Before</p><pre th:text="${entry.beforeValues}"></pre>
+        <p>After</p><pre th:text="${entry.afterValues}"></pre>
+      </details>
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<div th:replace="~{fragments/layout :: pagination}"></div>
+</section>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Finalization', ~{::section})}">
+<section>
+<p><a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a></p>
+<h1>Finalization</h1>
+<p><span class="status" th:text="${competition.status}"></span></p>
+<div class="panel" th:if="${competition.status.name() == 'IN_PROGRESS'}">
+  <h2>Finish scoring</h2>
+  <p>Finishing stops professor scoring and opens the final preview.</p>
+  <form method="post" th:action="@{/admin/ceremony/{id}/finish(id=${competition.id})}">
+    <label class="check" th:if="${unfinished > 0}">
+      <input type="checkbox" name="acknowledgeUnfinished" value="true">
+      <span th:text="|I confirm that ${unfinished} ordinary activities are still unfinished.|"></span>
+    </label>
+    <button type="submit">Finish scoring</button>
+  </form>
+</div>
+<p th:if="${competition.status.name() == 'CREATED'}">Start the competition before finishing scoring.</p>
+<div class="actions">
+  <a th:if="${competition.status.name() == 'IN_PROGRESS' or competition.status.name() == 'FINALIZING'}"
+     th:href="@{/admin/ceremony/{id}/equalize(id=${competition.id})}">Preview equalization</a>
+  <a class="button" th:if="${competition.status.name() == 'FINALIZING'}"
+     th:href="@{/admin/ceremony/{id}/reveal(id=${competition.id})}">Preview final results</a>
+  <a th:if="${competition.status.name() == 'FINISHED'}"
+     th:href="@{/admin/ceremony/{id}/reopen(id=${competition.id})}">Reopen for correction</a>
+  <a th:href="@{/admin/competitions/{id}/results(id=${competition.id})}">Published revision history</a>
+</div>
+</section>
+</html>

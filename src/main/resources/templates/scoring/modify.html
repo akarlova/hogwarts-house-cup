@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Modify points', ~{::section})}">
+<section>
+<h1 th:text="${correcting ? 'Correct points' : 'Cancel point transaction'}"></h1>
+<p th:text="|Operation #${point.id} · ${point.houseCode} · ${point.deltaPoints} points|"></p>
+<p class="notice warning" th:unless="${correcting}">Cancellation changes the current score and retains the audit history.</p>
+<form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
+  <div th:replace="~{fragments/layout :: errors}"></div>
+  <div th:if="${correcting}"><label>Corrected signed points
+  <input type="number" th:field="*{signedPoints}">
+  <span class="field-error" th:errors="*{signedPoints}"></span>
+</label></div>
+<label>Reason
+  <textarea th:field="*{reason}" rows="3"></textarea>
+  <span class="field-error" th:errors="*{reason}"></span>
+</label>
+  <button type="submit">Confirm</button>
+</form>
+</section>
+</html>

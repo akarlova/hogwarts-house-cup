@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Edit settings', ~{::section})}">
+<section>
+<h1>Edit competition settings</h1>
+<form method="post" th:action="@{/admin/manage/competitions/{id}/settings/edit(id=${competitionId})}" th:object="${form}" class="editor">
+  <div th:replace="~{fragments/layout :: errors}"></div>
+  <label class="check"><input type="checkbox" th:field="*{soundEnabled}"> Enable sound</label>
+<label class="check"><input type="checkbox" th:field="*{ceremonyMusicEnabled}"> Enable ceremony music</label>
+<label>Gryffindor team label
+  <input type="text" th:field="*{gryffindorTeamLabel}">
+  <span class="field-error" th:errors="*{gryffindorTeamLabel}"></span>
+</label>
+<label>Slytherin team label
+  <input type="text" th:field="*{slytherinTeamLabel}">
+  <span class="field-error" th:errors="*{slytherinTeamLabel}"></span>
+</label>
+<label>Ravenclaw team label
+  <input type="text" th:field="*{ravenclawTeamLabel}">
+  <span class="field-error" th:errors="*{ravenclawTeamLabel}"></span>
+</label>
+<label>Hufflepuff team label
+  <input type="text" th:field="*{hufflepuffTeamLabel}">
+  <span class="field-error" th:errors="*{hufflepuffTeamLabel}"></span>
+</label>
+  <button type="submit">Save settings</button>
+</form>
+</section>
+</html>

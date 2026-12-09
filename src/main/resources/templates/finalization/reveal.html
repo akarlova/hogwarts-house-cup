@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Final results preview', ~{::section})}">
+<section>
+<p><a th:href="@{/admin/ceremony/{id}(id=${preview.competitionId})}">Finalization</a></p>
+<h1>Final results preview</h1>
+<p class="notice warning">This outcome is private. Confirming publishes a new official revision.</p>
+<div th:replace="~{fragments/layout :: outcome(${preview.outcome}, ${houses})}"></div>
+<p><a th:href="@{/admin/ceremony/{id}/reveal(id=${preview.competitionId})}">Load a fresh preview</a></p>
+<form method="post" th:action="@{/admin/ceremony/{id}/reveal(id=${preview.competitionId})}" th:object="${form}" class="editor">
+  <div th:replace="~{fragments/layout :: errors}"></div>
+  <input type="hidden" th:field="*{previewSequence}">
+  <button type="submit">Reveal results</button>
+</form>
+</section>
+</html>

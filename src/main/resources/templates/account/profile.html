@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Your account', ~{::section})}">
+<section>
+<h1>Your account</h1>
+<dl class="details">
+  <dt>Username</dt><dd th:text="${account.username}"></dd>
+  <dt>Role</dt><dd th:text="${account.role}"></dd>
+  <dt>Status</dt><dd th:text="${account.status}"></dd>
+  <dt>House affiliation</dt><dd th:text="${account.houseCode ?: 'None'}"></dd>
+</dl>
+<a class="button" th:href="@{/profile/password}">Change password</a>
+</section>
+</html>

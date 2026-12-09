@@ -2,6 +2,7 @@ package com.akarlova.hogwartshousecup.repository;
 
 import com.akarlova.hogwartshousecup.entity.User;
 import com.akarlova.hogwartshousecup.entity.UserRole;
+import com.akarlova.hogwartshousecup.entity.UserStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -20,6 +21,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("select u from User u where lower(trim(u.username)) = :username")
     List<User> findByNormalizedUsername(@Param("username") String username);
+
+    @EntityGraph(attributePaths = "house")
+    List<User> findAllByRoleAndStatusOrderByUsername(UserRole role, UserStatus status);
 
     long countByRole(UserRole role);
 

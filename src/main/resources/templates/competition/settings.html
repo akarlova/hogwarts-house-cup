@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Competition settings', ~{::section})}">
+<section>
+<p><a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a></p>
+<h1>Competition settings</h1>
+<p>These settings are created and removed with the competition.</p>
+<dl class="details">
+  <dt>Sound</dt><dd th:text="${settings.soundEnabled ? 'Enabled' : 'Disabled'}"></dd>
+  <dt>Ceremony music</dt><dd th:text="${settings.ceremonyMusicEnabled ? 'Enabled' : 'Disabled'}"></dd>
+  <dt>Gryffindor team label</dt><dd th:text="${settings.gryffindorTeamLabel ?: 'None'}"></dd>
+  <dt>Slytherin team label</dt><dd th:text="${settings.slytherinTeamLabel ?: 'None'}"></dd>
+  <dt>Ravenclaw team label</dt><dd th:text="${settings.ravenclawTeamLabel ?: 'None'}"></dd>
+  <dt>Hufflepuff team label</dt><dd th:text="${settings.hufflepuffTeamLabel ?: 'None'}"></dd>
+</dl>
+<a class="button" th:if="${competition.status.name() == 'CREATED'}" th:href="@{/admin/manage/competitions/{id}/settings/edit(id=${competition.id})}">Edit settings</a>
+</section>
+</html>

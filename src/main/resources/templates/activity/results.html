@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Activity results', ~{::section})}">
+<section>
+<h1 th:text="|Results · ${entry.activity.name}|"></h1>
+<p th:text="|Enter one score for each participant, from 0 to ${entry.activity.maxPointsPerHouse}. The results are saved together.|"></p>
+<form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
+  <div th:replace="~{fragments/layout :: errors}"></div>
+  <label th:each="house : ${participants}">
+  <span th:text="${house.metadata.name}"></span>
+  <input type="number" th:field="*{scores[__${house.id}__]}" min="0" th:max="${entry.activity.maxPointsPerHouse}">
+  <span class="field-error" th:errors="*{scores[__${house.id}__]}"></span>
+</label>
+<label>Comment (optional)
+  <textarea th:field="*{comment}" rows="3"></textarea>
+  <span class="field-error" th:errors="*{comment}"></span>
+</label>
+  <button type="submit">Submit all results</button>
+</form>
+</section>
+</html>

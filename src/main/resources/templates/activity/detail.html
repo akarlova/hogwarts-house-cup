@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Activity', ~{::section})}">
+<section>
+<div th:with="activity=${entry.activity},gameStatus=${competition.status.name()},activityStatus=${entry.activity.status.name()}">
+  <p><a th:href="@{/admin/competitions/{id}/activities(id=${competition.id})}">Activities</a></p>
+  <h1 th:text="${activity.name}"></h1>
+  <p><span class="status" th:text="${activity.status}"></span> <span th:if="${activity.tieBreaker}">Tie-breaker</span></p>
+  <p th:text="${activity.description}"></p>
+  <dl class="details">
+    <dt>Maximum points per house</dt><dd th:text="${activity.maxPointsPerHouse}"></dd>
+    <dt>Participating houses</dt>
+    <dd><ul><li th:each="house : ${participants}" th:text="${house.metadata.name}"></li></ul></dd>
+    <dt>Responsible professors</dt>
+    <dd th:if="${entry.professorIds.empty}">Unassigned</dd>
+    <dd th:unless="${entry.professorIds.empty}" th:text="${entry.professorIds}"></dd>
+  </dl>
+  <div class="actions">
+    <form method="post" class="inline" th:if="${gameStatus == 'IN_PROGRESS' and activityStatus == 'PENDING'}" th:action="@{/admin/competitions/{cid}/activities/{id}/start(cid=${competition.id},id=${activity.id})}"><button type="submit">Start activity</button></form>
+    <a class="button" th:if="${gameStatus == 'IN_PROGRESS' and activityStatus == 'IN_PROGRESS'}"
+       th:href="@{/admin/competitions/{cid}/activities/{id}/results(cid=${competition.id},id=${activity.id})}">Enter activity results</a>
+  </div>
+  <div sec:authorize="hasRole('HEADMASTER')" class="actions">
+    <th:block th:if="${gameStatus == 'CREATED' and activityStatus == 'PENDING'}">
+      <a th:href="@{/admin/manage/competitions/{cid}/activities/{id}/edit(cid=${competition.id},id=${activity.id})}">Edit activity</a>
+      <a th:href="@{/admin/manage/competitions/{cid}/activities/{id}/participants(cid=${competition.id},id=${activity.id})}">Edit participants</a>
+    </th:block>
+    <a th:if="${(gameStatus == 'CREATED' or gameStatus == 'IN_PROGRESS') and activityStatus != 'COMPLETED'}"
+       th:href="@{/admin/manage/competitions/{cid}/activities/{id}/professors(cid=${competition.id},id=${activity.id})}">Edit assignments</a>
+    <form method="post" class="inline" th:if="${activityStatus == 'PENDING' and (gameStatus == 'CREATED' or (gameStatus == 'IN_PROGRESS' and activity.tieBreaker))}" th:action="@{/admin/manage/competitions/{cid}/activities/{id}/delete(cid=${competition.id},id=${activity.id})}"><button type="submit">Delete pending activity</button></form>
+  </div>
+</div>
+</section>
+</html>

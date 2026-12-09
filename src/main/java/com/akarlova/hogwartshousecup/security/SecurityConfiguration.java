@@ -2,6 +2,7 @@ package com.akarlova.hogwartshousecup.security;
 
 import com.akarlova.hogwartshousecup.entity.User;
 import com.akarlova.hogwartshousecup.repository.UserRepository;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,10 +42,19 @@ class SecurityConfiguration {
 
     private static final PathPatternRequestMatcher.Builder PATHS = PathPatternRequestMatcher.withDefaults();
     private static final RequestMatcher API = PATHS.matcher("/api/**");
+    private static final RequestMatcher SWAGGER = new OrRequestMatcher(PATHS.matcher("/swagger-ui/**"),
+            PATHS.matcher("/swagger-ui.html"), PATHS.matcher("/v3/api-docs/**"), PATHS.matcher("/v3/api-docs.yaml"));
     private static final RequestMatcher REGISTER = PATHS.matcher(POST, "/api/auth/register");
+    private static final RequestMatcher PUBLIC_PAGES = new OrRequestMatcher(
+            PATHS.matcher(GET, "/"), PATHS.matcher(GET, "/houses"), PATHS.matcher(GET, "/houses/{id}"),
+            PATHS.matcher(GET, "/display"), PATHS.matcher(GET, "/display/result"),
+            PATHS.matcher(GET, "/css/**"), PATHS.matcher(GET, "/js/**"), PATHS.matcher(GET, "/images/**"),
+            PATHS.matcher(GET, "/fonts/**"), PATHS.matcher(GET, "/vendor/**"), PATHS.matcher(GET, "/sounds/**"),
+            PATHS.matcher(GET, "/audio/**"), PATHS.matcher(GET, "/favicon.ico"), PATHS.matcher(GET, "/login"));
     private static final RequestMatcher PASSWORD_CHANGE_ACCESS = new OrRequestMatcher(
             PATHS.matcher(GET, "/api/auth/me"), PATHS.matcher(GET, "/api/auth/csrf"),
-            PATHS.matcher(POST, "/api/auth/password"), PATHS.matcher("/logout"));
+            PATHS.matcher(POST, "/api/auth/password"), PATHS.matcher("/profile/password"), PATHS.matcher("/logout"),
+            PUBLIC_PAGES);
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -80,14 +90,15 @@ class SecurityConfiguration {
         provider.setPasswordEncoder(passwords);
         return http.authenticationProvider(provider)
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(REGISTER).anonymous()
-                        .requestMatchers(GET, "/api/auth/csrf", "/actuator/health", "/display", "/display/result",
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(REGISTER, PATHS.matcher(GET, "/register"), PATHS.matcher(POST, "/register")).anonymous()
+                        .requestMatchers(PUBLIC_PAGES, PATHS.matcher(GET, "/registration-pending")).permitAll()
+                        .requestMatchers(GET, "/api/auth/csrf", "/actuator/health",
                                 "/api/display/state", "/api/display/events", "/api/display/result",
-                                "/api/houses", "/api/houses/{id}", "/css/**", "/js/**", "/images/**", "/fonts/**",
-                                "/vendor/**", "/sounds/**", "/audio/**", "/favicon.ico").permitAll()
+                                "/api/houses", "/api/houses/{id}").permitAll()
                         .requestMatchers("/actuator/**").denyAll()
                         .requestMatchers("/api/users/**", "/api/houses/**", "/admin/users/**", "/admin/ceremony/**",
-                                "/admin/houses/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/v3/api-docs.yaml",
+                                "/admin/houses/**", "/admin/manage/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/v3/api-docs.yaml",
                                 "/api/competitions/{id}/settings", "/api/competitions/{id}/equalization-preview",
                                 "/api/competitions/{id}/result-preview", "/api/competitions/{id}/audit/**").hasRole("HEADMASTER")
                         .requestMatchers(POST, "/api/competitions/{id}/start", "/api/competitions/{id}/finish-scoring",
@@ -107,10 +118,18 @@ class SecurityConfiguration {
                         .accessDeniedHandler((request, response, exception) -> {
                             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
                             boolean anonymous = auth == null || auth instanceof AnonymousAuthenticationToken;
-                            response.setStatus(API.matches(request) && !REGISTER.matches(request) && anonymous
-                                    ? HttpServletResponse.SC_UNAUTHORIZED : HttpServletResponse.SC_FORBIDDEN);
+                            if (API.matches(request)) {
+                                response.setStatus(!REGISTER.matches(request) && anonymous
+                                        ? HttpServletResponse.SC_UNAUTHORIZED : HttpServletResponse.SC_FORBIDDEN);
+                            } else {
+                                response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                            }
                         }))
-                .formLogin(form -> form.defaultSuccessUrl("/api/auth/me", true).permitAll())
+                .formLogin(form -> form.loginPage("/login").successHandler((request, response, authentication) -> {
+                    var principal = (AccountPrincipal) authentication.getPrincipal();
+                    response.sendRedirect(request.getContextPath()
+                            + (principal.mustChangePassword() ? "/profile/password" : "/admin"));
+                }).permitAll())
                 .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
                 .requestCache(cache -> cache.disable())
                 .addFilterBefore(new AccountGuard(users), AuthorizationFilter.class)
@@ -140,7 +159,13 @@ class SecurityConfiguration {
                         return;
                     }
                 } else if (current.isMustChangePassword() && !PASSWORD_CHANGE_ACCESS.matches(request)) {
-                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    if (API.matches(request) || SWAGGER.matches(request)) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    } else if ("GET".equals(request.getMethod())) {
+                        response.sendRedirect(request.getContextPath() + "/profile/password");
+                    } else {
+                        response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                    }
                     return;
                 }
             }

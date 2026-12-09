@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Reopen competition', ~{::section})}">
+<section>
+<h1>Reopen for correction</h1>
+<p class="notice warning">The last published revision stays official while corrections are in progress.</p>
+<form method="post" th:action="@{/admin/ceremony/{id}/reopen(id=${competitionId})}" th:object="${form}" class="editor">
+  <div th:replace="~{fragments/layout :: errors}"></div>
+  <label>Reason
+  <textarea th:field="*{reason}" rows="3"></textarea>
+  <span class="field-error" th:errors="*{reason}"></span>
+</label>
+  <button type="submit">Reopen competition</button>
+</form>
+</section>
+</html>

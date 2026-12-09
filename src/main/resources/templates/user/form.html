@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Edit professor', ~{::section})}">
+<section>
+<h1>Edit professor</h1>
+<form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
+  <div th:replace="~{fragments/layout :: errors}"></div>
+  <label>Username
+  <input type="text" th:field="*{username}">
+  <span class="field-error" th:errors="*{username}"></span>
+</label>
+<label>House affiliation
+  <select th:field="*{houseId}">
+    <option value="">None</option>
+    <option th:each="house : ${houses}" th:value="${house.id}" th:text="${house.metadata.name}"></option>
+  </select>
+  <span class="field-error" th:errors="*{houseId}"></span>
+</label>
+  <button type="submit">Save</button>
+</form>
+</section>
+</html>

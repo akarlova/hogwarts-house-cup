@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('User account', ~{::section})}">
+<section>
+<p><a th:href="@{/admin/users}">User accounts</a></p>
+<h1 th:text="${account.username}"></h1>
+<dl class="details">
+  <dt>Role</dt><dd th:text="${account.role}"></dd>
+  <dt>Status</dt><dd th:text="${account.status}"></dd>
+  <dt>House affiliation</dt><dd th:text="${account.houseCode ?: 'None'}"></dd>
+  <dt>Created</dt><dd th:text="${account.createdAt}"></dd>
+</dl>
+<div class="actions" th:if="${account.role.name() == 'PROFESSOR'}">
+  <a th:href="@{/admin/users/{id}/edit(id=${account.id})}">Edit professor</a>
+  <form method="post" class="inline" th:if="${account.status.name() == 'PENDING_APPROVAL'}" th:action="@{/admin/users/{id}/approve(id=${account.id})}"><button type="submit">Approve</button></form>
+  <form method="post" class="inline" th:if="${account.status.name() == 'PENDING_APPROVAL'}" th:action="@{/admin/users/{id}/reject(id=${account.id})}"><button type="submit">Reject</button></form>
+  <form method="post" class="inline" th:if="${account.status.name() == 'APPROVED'}" th:action="@{/admin/users/{id}/disable(id=${account.id})}"><button type="submit">Disable</button></form>
+  <form method="post" class="inline"  th:action="@{/admin/users/{id}/delete(id=${account.id})}"><button type="submit">Delete or disable</button></form>
+</div>
+</section>
+</html>

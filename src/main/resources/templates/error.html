@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: page('Request error', ~{::section})}">
+<section>
+<h1 th:switch="${status}">
+  <span th:case="400">Check your request</span>
+  <span th:case="403">Access forbidden</span>
+  <span th:case="404">Page or record not found</span>
+  <span th:case="409">Action conflicts with current state</span>
+  <span th:case="*">The request could not be completed</span>
+</h1>
+<p th:if="${notice != null}" th:text="${notice}"></p>
+<p th:if="${status != null}" th:text="|HTTP ${status}|"></p>
+<a th:href="@{/}">Return home</a>
+</section>
+</html>
