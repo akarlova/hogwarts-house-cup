@@ -52,8 +52,12 @@ class CompetitionAccess {
         requireNoActiveCompetition();
     }
 
+    boolean hasActiveCompetition() {
+        return competitions.existsByStatusIn(Set.of(IN_PROGRESS, FINALIZING));
+    }
+
     private void requireNoActiveCompetition() {
-        if (competitions.existsByStatusIn(Set.of(IN_PROGRESS, FINALIZING))) {
+        if (hasActiveCompetition()) {
             throw new ServiceException(CONFLICT, "Another competition is active");
         }
     }

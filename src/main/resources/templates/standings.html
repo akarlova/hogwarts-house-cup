@@ -17,10 +17,10 @@
     <div th:replace="~{fragments/layout :: outcome(${snapshot.publishedResult.outcome}, ${houses})}"></div>
   </div>
   <p th:if="${snapshot.publishedResult == null}">Results have not been published yet.</p>
-  <div sec:authorize="isAuthenticated()" class="actions">
+  <div sec:authorize="isAuthenticated()" th:unless="${mandatoryPasswordChange == true}" class="actions">
     <a class="button" th:href="@{/admin/competitions/{id}(id=${snapshot.competitionId})}">Open competition management</a>
   </div>
 </div>
-<p sec:authorize="isAuthenticated()"><a th:href="@{/admin/competitions}">Browse competitions</a></p>
+<p sec:authorize="isAuthenticated()" th:unless="${mandatoryPasswordChange == true}"><a th:href="@{/admin/competitions}">Browse competitions</a></p>
 </section>
 </html>

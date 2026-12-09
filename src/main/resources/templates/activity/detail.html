@@ -12,8 +12,8 @@
     <dt>Participating houses</dt>
     <dd><ul><li th:each="house : ${participants}" th:text="${house.metadata.name}"></li></ul></dd>
     <dt>Responsible professors</dt>
-    <dd th:if="${entry.professorIds.empty}">Unassigned</dd>
-    <dd th:unless="${entry.professorIds.empty}" th:text="${entry.professorIds}"></dd>
+    <dd th:if="${professorNames.empty}">Unassigned</dd>
+    <dd th:unless="${professorNames.empty}" th:text="${#strings.listJoin(professorNames, ', ')}"></dd>
   </dl>
   <div class="actions">
     <form method="post" class="inline" th:if="${gameStatus == 'IN_PROGRESS' and activityStatus == 'PENDING'}" th:action="@{/admin/competitions/{cid}/activities/{id}/start(cid=${competition.id},id=${activity.id})}"><button type="submit">Start activity</button></form>

@@ -2,7 +2,8 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: page('Activity participants', ~{::section})}">
 <section>
-<h1>Edit participants</h1>\n<form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
+<h1>Edit participants</h1>
+<form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
   <fieldset>
   <legend>Participating houses</legend>

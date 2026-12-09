@@ -2,7 +2,8 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: page('Professor assignments', ~{::section})}">
 <section>
-<h1>Edit assignments</h1>\n<form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
+<h1>Edit assignments</h1>
+<form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
   <fieldset th:if="${professors != null}">
   <legend>Responsible professors</legend>

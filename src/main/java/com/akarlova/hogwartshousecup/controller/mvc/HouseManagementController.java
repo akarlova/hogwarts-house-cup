@@ -40,9 +40,10 @@ class HouseManagementController {
     }
 
     @GetMapping
-    String list(Model model) {
+    String list(@AuthenticationPrincipal AccountPrincipal actor, Model model) {
         var catalog = houses.list();
         model.addAttribute("houses", catalog);
+        model.addAttribute("deletableHouseIds", houses.deletableHouseIds(actor.actorId()));
         model.addAttribute("canCreate", catalog.size() < HouseCode.values().length);
         return "house/admin";
     }

@@ -158,7 +158,12 @@ class SecurityConfiguration {
                         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                         return;
                     }
-                } else if (current.isMustChangePassword() && !PASSWORD_CHANGE_ACCESS.matches(request)) {
+                } else if (current.isMustChangePassword()) {
+                    request.setAttribute("mandatoryPasswordChange", true);
+                    if (PASSWORD_CHANGE_ACCESS.matches(request)) {
+                        chain.doFilter(request, response);
+                        return;
+                    }
                     if (API.matches(request) || SWAGGER.matches(request)) {
                         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                     } else if ("GET".equals(request.getMethod())) {

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
+import java.util.Set;
 
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.CONFLICT;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.NOT_FOUND;
@@ -37,6 +38,19 @@ public class HouseService {
 
     public record View(long id, HouseCode code, Metadata metadata) {
     }
+
+    private static final String UNREFERENCED = """
+            NOT EXISTS (SELECT 1 FROM users WHERE house_id = h.id)
+            AND NOT EXISTS (SELECT 1 FROM activity_houses WHERE house_id = h.id)
+            AND NOT EXISTS (SELECT 1 FROM point_transactions WHERE house_id = h.id)
+            AND NOT EXISTS (SELECT 1 FROM competition_result_revisions)
+            AND NOT EXISTS (SELECT 1 FROM score_events WHERE house_code = h.code)
+            AND NOT EXISTS (SELECT 1 FROM point_operation_audit
+                WHERE before_values ->> 'houseId' = CAST(h.id AS text)
+                   OR after_values ->> 'houseId' = CAST(h.id AS text)
+                   OR before_values -> 'houseIds' @> jsonb_build_array(h.id)
+                   OR after_values -> 'houseIds' @> jsonb_build_array(h.id))
+            """;
 
     private final HouseRepository houses;
     private final CompetitionAccess access;
@@ -80,25 +94,23 @@ public class HouseService {
         return view(house);
     }
 
+    public Set<Long> deletableHouseIds(long actorId) {
+        access.headmaster(actorId);
+        if (access.hasActiveCompetition()) {
+            return Set.of();
+        }
+        return Set.copyOf(jdbc.queryForList("SELECT h.id FROM houses h WHERE " + UNREFERENCED, Long.class));
+    }
+
     @Transactional
     public void delete(long actorId, long id) {
         access.headmaster(actorId);
         access.lockCatalogForDeletion();
         House house = findHouse(id);
         houses.flush();
-        boolean referenced = Boolean.TRUE.equals(jdbc.queryForObject("""
-                SELECT EXISTS (SELECT 1 FROM users WHERE house_id = ?)
-                    OR EXISTS (SELECT 1 FROM activity_houses WHERE house_id = ?)
-                    OR EXISTS (SELECT 1 FROM point_transactions WHERE house_id = ?)
-                    OR EXISTS (SELECT 1 FROM competition_result_revisions)
-                    OR EXISTS (SELECT 1 FROM score_events WHERE house_code = ?)
-                    OR EXISTS (SELECT 1 FROM point_operation_audit
-                        WHERE before_values ->> 'houseId' = CAST(? AS text)
-                           OR after_values ->> 'houseId' = CAST(? AS text)
-                           OR before_values -> 'houseIds' @> jsonb_build_array(CAST(? AS bigint))
-                           OR after_values -> 'houseIds' @> jsonb_build_array(CAST(? AS bigint)))
-                """, Boolean.class, id, id, id, house.getCode().name(), id, id, id, id));
-        if (referenced) {
+        boolean eligible = Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT " + UNREFERENCED + " FROM houses h WHERE h.id = ?", Boolean.class, id));
+        if (!eligible) {
             throw new ServiceException(CONFLICT, "House is referenced by another record");
         }
         houses.delete(house);

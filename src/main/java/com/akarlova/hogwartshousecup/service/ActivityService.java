@@ -56,6 +56,9 @@ public class ActivityService {
     public record View(Summary activity, Set<Long> houseIds, Set<Long> professorIds) {
     }
 
+    public record Detail(View entry, List<String> professorNames) {
+    }
+
     public record Result(long houseId, int points) {
     }
 
@@ -98,6 +101,12 @@ public class ActivityService {
     public View read(long actorId, long competitionId, long activityId) {
         access.approved(actorId);
         return view(activity(competitionId, activityId));
+    }
+
+    public Detail readDetail(long actorId, long competitionId, long activityId) {
+        access.approved(actorId);
+        Activity activity = activity(competitionId, activityId);
+        return new Detail(view(activity), activity.getProfessors().stream().map(User::getUsername).sorted().toList());
     }
 
     public List<Summary> list(long actorId, long competitionId) {

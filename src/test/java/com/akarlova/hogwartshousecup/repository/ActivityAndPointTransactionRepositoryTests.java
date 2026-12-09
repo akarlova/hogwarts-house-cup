@@ -10,13 +10,17 @@ import com.akarlova.hogwartshousecup.entity.PointTransactionType;
 import com.akarlova.hogwartshousecup.entity.User;
 import com.akarlova.hogwartshousecup.entity.UserRole;
 import com.akarlova.hogwartshousecup.entity.UserStatus;
+import com.akarlova.hogwartshousecup.service.ScoringService;
 import jakarta.persistence.EntityManager;
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.postgresql.util.PSQLException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,6 +84,44 @@ class ActivityAndPointTransactionRepositoryTests {
                 UserStatus.APPROVED, null, false));
         competition = competitions.save(new Competition("Test competition", GAME_DATE, headmaster));
         gryffindor = houses.findByCode(HouseCode.GRYFFINDOR).orElseThrow();
+    }
+
+    @Test
+    void scoringHistoryUsesConstantStatementCountAcrossPageSizes(@Autowired ScoringService scoring) {
+        for (int index = 1; index <= 13; index++) {
+            var author = users.save(new User("test-history-author-" + index, TEST_HASH, UserRole.PROFESSOR,
+                    UserStatus.APPROVED, null, false));
+            var activity = activities.save(new Activity(competition, "History quiz " + index, null, 20,
+                    Set.of(gryffindor), Set.of(author)));
+            points.save(new PointTransaction(competition, activity, gryffindor, author, index,
+                    PointTransactionType.ACTIVITY_SCORE, null));
+        }
+        entityManager.flush();
+
+        var statistics = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        boolean wasEnabled = statistics.isStatisticsEnabled();
+        statistics.setStatisticsEnabled(true);
+        try {
+            for (int size : new int[]{2, 12}) {
+                entityManager.clear();
+                long before = statistics.getPrepareStatementCount();
+                var page = scoring.history(headmaster.getId(), competition.getId(), PageRequest.of(0, size, Sort.by("id")));
+                long statements = statistics.getPrepareStatementCount() - before;
+                assertEquals(13, page.getTotalElements());
+                assertEquals(size, page.getNumberOfElements());
+                for (int index = 0; index < size; index++) {
+                    var point = page.getContent().get(index);
+                    assertEquals("History quiz " + (index + 1), point.activityName());
+                    assertEquals("test-history-author-" + (index + 1), point.authorUsername());
+                    assertEquals(HouseCode.GRYFFINDOR, point.houseCode());
+                }
+                System.out.printf("Scoring history: %d of %d rows, %d prepared SQL statements%n",
+                        page.getNumberOfElements(), page.getTotalElements(), statements);
+                assertEquals(4, statements);
+            }
+        } finally {
+            statistics.setStatisticsEnabled(wasEnabled);
+        }
     }
 
     @Test

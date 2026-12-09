@@ -214,7 +214,9 @@ class ActivityPages {
     }
 
     private void activityPage(AccountPrincipal actor, long competitionId, long id, Model model) {
-        var entry = activities.read(actor.actorId(), competitionId, id);
+        var detail = activities.readDetail(actor.actorId(), competitionId, id);
+        var entry = detail.entry();
+        model.addAttribute("professorNames", detail.professorNames());
         model.addAttribute("competition", competitions.read(actor.actorId(), competitionId));
         model.addAttribute("entry", entry);
         model.addAttribute("participants", houses.list().stream().filter(house -> entry.houseIds().contains(house.id())).toList());

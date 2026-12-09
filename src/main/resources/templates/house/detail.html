@@ -15,7 +15,7 @@
     <dt>House Cups</dt><dd th:text="${statistics == null ? 0 : statistics.houseCups}"></dd>
     <dt>Total published points</dt><dd th:text="${statistics == null ? 0 : statistics.totalPoints}"></dd>
   </dl>
-  <p sec:authorize="hasRole('HEADMASTER')"><a th:href="@{/admin/houses/{id}/edit(id=${house.id})}">Edit house metadata</a></p>
+  <p sec:authorize="hasRole('HEADMASTER')" th:unless="${mandatoryPasswordChange == true}"><a th:href="@{/admin/houses/{id}/edit(id=${house.id})}">Edit house metadata</a></p>
 </article>
 </section>
 </html>

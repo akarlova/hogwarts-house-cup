@@ -373,13 +373,17 @@ class SecurityIntegrationTests {
                 .andExpect(redirectedUrl("/registration-pending"));
         mvc.perform(get("/registration-pending")).andExpect(status().isOk()).andExpect(html("pending approval"));
         login(PROFESSOR, INITIAL, false);
+        mvc.perform(post("/register").cookie(visitor.session()).header(visitor.header(), visitor.token())
+                        .param("username", PROFESSOR).param("password", INITIAL).param("passwordConfirmation", INITIAL))
+                .andExpect(status().isConflict()).andExpect(html("Username is already in use"));
 
         users.initializeHeadmaster(HEADMASTER, INITIAL, true);
         Browser first = login(HEADMASTER, INITIAL, true);
         Browser second = login(HEADMASTER, INITIAL, true);
         mvc.perform(get("/admin/competitions").cookie(first.session())).andExpect(redirectedUrl("/profile/password"));
         mvc.perform(get("/profile/password").cookie(first.session())).andExpect(status().isOk())
-                .andExpect(html("Change your initial password"));
+                .andExpect(html("Change your initial password"))
+                .andExpect(noHtml("Manage houses")).andExpect(noHtml(">Competitions<"));
         mvc.perform(get("/api/users").cookie(first.session())).andExpect(status().isForbidden());
         mvc.perform(post("/profile/password").cookie(first.session())).andExpect(status().isForbidden());
         mvc.perform(passwordForm(first, "wrong-password", UPDATED))
@@ -430,8 +434,13 @@ class SecurityIntegrationTests {
         long discard = 0;
         try {
             mvc.perform(get("/admin").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("Management dashboard"));
+            mvc.perform(get("/admin/competitions").cookie(admin.session())).andExpect(status().isOk())
+                    .andExpect(html("Newest first")).andExpect(html("Game date"));
             mvc.perform(get(manage + "/new").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("Game date"));
             api(post(manage + "/new").param("name", "MVC Winter Cup"), admin, 400);
+            mvc.perform(post(manage + "/new").cookie(admin.session()).header(admin.header(), admin.token())
+                            .param("gameDate", "2026-12-24"))
+                    .andExpect(status().isBadRequest()).andExpect(html("must not be blank"));
             api(post(manage + "/new").param("name", "MVC Winter Cup").param("gameDate", "2026-12-24"), professor, 403);
             String details = api(post(manage + "/new").param("name", "MVC Winter Cup").param("gameDate", "2026-12-24"),
                     admin, 302).getResponse().getRedirectedUrl();
@@ -467,9 +476,25 @@ class SecurityIntegrationTests {
             String editActivity = edit + "/activities/" + activity.substring(activity.lastIndexOf('/') + 1);
             mvc.perform(get(editActivity + "/professors").cookie(admin.session()))
                     .andExpect(status().isOk()).andExpect(html(PROFESSOR));
+            mvc.perform(get(editActivity + "/edit").cookie(admin.session())).andExpect(status().isOk()).andExpect(noHtml("\\n"));
+            mvc.perform(get(editActivity + "/participants").cookie(admin.session()))
+                    .andExpect(status().isOk()).andExpect(noHtml("\\n"));
+            api(post(editActivity + "/edit").param("name", "Winter quiz").param("maxPointsPerHouse", "20"), admin, 302);
+            api(post(editActivity + "/participants").param("houseIds", Long.toString(house)), admin, 302);
+            api(post(editActivity + "/professors").param("professorIds", Long.toString(professorId)), admin, 302);
+            mvc.perform(get(activity).cookie(professor.session())).andExpect(status().isOk()).andExpect(html(PROFESSOR));
+            mvc.perform(get("/admin/houses").cookie(admin.session())).andExpect(status().isOk())
+                    .andExpect(noHtml("/admin/houses/" + house + "/delete"));
+            String disposable = api(post(edit + "/activities/new").param("details.name", "Disposable activity")
+                    .param("details.maxPointsPerHouse", "5").param("houseIds", Long.toString(house)), admin, 302)
+                    .getResponse().getRedirectedUrl();
+            api(post(edit + "/activities/" + disposable.substring(disposable.lastIndexOf('/') + 1) + "/delete"), admin, 302);
+            api(get(disposable), admin, 404);
             api(post(edit + "/activities/new").param("details.name", "Unfinished activity")
                     .param("details.maxPointsPerHouse", "10").param("houseIds", Long.toString(house)), admin, 302);
             api(post(edit + "/start"), admin, 302);
+            mvc.perform(get("/admin/houses").cookie(admin.session())).andExpect(status().isOk()).andExpect(noHtml("Delete house"));
+            api(post("/admin/houses/{id}/delete", house), admin, 409);
             api(post(activity + "/start"), professor, 302);
             mvc.perform(get(activity + "/results").cookie(professor.session()))
                     .andExpect(status().isOk()).andExpect(html("from 0 to 20"));
@@ -478,12 +503,32 @@ class SecurityIntegrationTests {
                     .andExpect(status().isBadRequest()).andExpect(html("Enter a score"));
             mvc.perform(post(activity + "/results").cookie(professor.session()).header(professor.header(), professor.token()))
                     .andExpect(status().isBadRequest()).andExpect(html("Enter a score"));
+            mvc.perform(post(activity + "/results").cookie(professor.session()).header(professor.header(), professor.token())
+                            .param("scores[" + house + "]", "21").param("comment", "Keep this comment"))
+                    .andExpect(status().isBadRequest()).andExpect(html("outside the activity limit")).andExpect(html("Keep this comment"));
             api(post(activity + "/results").param("scores[" + house + "]", "0"), professor, 302);
 
             String pointForm = details + "/points/new";
             MvcResult newPoint = mvc.perform(get(pointForm).cookie(professor.session()))
                     .andExpect(status().isOk()).andExpect(html("Record points")).andReturn();
             String requestId = hiddenValue(newPoint, "requestId");
+            mvc.perform(post(pointForm).cookie(professor.session()).header(professor.header(), professor.token())
+                            .param("houseId", Long.toString(house)).param("type", "BONUS")
+                            .param("points", "invalid").param("requestId", requestId))
+                    .andExpect(status().isBadRequest()).andExpect(html("Enter a valid value."));
+            api(post(pointForm).param("houseId", Long.toString(house)).param("type", "BONUS").param("points", "2")
+                    .param("requestId", requestId), professor, 400);
+            api(post(pointForm).param("houseId", Long.toString(house)).param("type", "BONUS").param("points", "2")
+                    .param("reason", "Quiz bonus").param("requestId", "mvc-professor-bonus"), professor, 302);
+            long bonus = jdbc.queryForObject("SELECT id FROM point_transactions WHERE competition_id = ? AND type = 'BONUS'",
+                    Long.class, competition);
+            String modify = edit + "/points/" + bonus;
+            mvc.perform(get(details + "/points/" + bonus).cookie(admin.session())).andExpect(status().isOk()).andExpect(html("Quiz bonus"));
+            mvc.perform(get(modify + "/correct").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("Corrected signed points"));
+            api(post(modify + "/correct").param("signedPoints", "3").param("reason", "Adjust quiz bonus"), admin, 302);
+            mvc.perform(get(modify + "/cancel").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("retains the audit history"));
+            api(post(modify + "/cancel").param("reason", "Cancel duplicate credit"), admin, 302);
+            api(get(details + "/points/" + bonus), admin, 404);
             for (int attempt = 0; attempt < 2; attempt++) {
                 api(post(pointForm).param("houseId", Long.toString(house)).param("type", "PENALTY")
                         .param("points", "3").param("reason", "Quiz penalty").param("requestId", requestId), professor, 302);
@@ -497,14 +542,18 @@ class SecurityIntegrationTests {
                     .andExpect(html("1 ordinary activities are still unfinished"));
             api(post(ceremony + "/finish"), admin, 409);
             api(post(ceremony + "/finish").param("acknowledgeUnfinished", "true"), admin, 302);
-            mvc.perform(get(ceremony + "/equalize").cookie(admin.session()))
-                    .andExpect(status().isOk()).andExpect(html("Equalization preview"));
+            var equalization = mvc.perform(get(ceremony + "/equalize").cookie(admin.session()))
+                    .andExpect(status().isOk()).andExpect(html("Equalization preview")).andReturn();
+            String equalizationSequence = hiddenValue(equalization, "previewSequence");
             mvc.perform(get(edit + "/audit").cookie(admin.session())).andExpect(status().isOk())
                     .andExpect(html("STANDALONE_SCORE_ACCEPTED"));
             String oldPreview = hiddenValue(mvc.perform(get(ceremony + "/reveal").cookie(admin.session()))
                     .andExpect(status().isOk()).andExpect(html("This outcome is private")).andReturn(), "previewSequence");
             api(post(pointForm).param("houseId", Long.toString(house)).param("type", "HEADMASTER_BONUS")
                     .param("points", "5").param("reason", "Final bonus").param("requestId", "mvc-final-bonus"), admin, 302);
+            mvc.perform(post(ceremony + "/equalize").cookie(admin.session()).header(admin.header(), admin.token())
+                            .param("previewSequence", equalizationSequence).param("reason", "Equalize the scores"))
+                    .andExpect(status().isConflict()).andExpect(html("The equalization preview is stale"));
             mvc.perform(post(ceremony + "/reveal").cookie(admin.session()).header(admin.header(), admin.token())
                             .param("previewSequence", oldPreview))
                     .andExpect(status().isConflict()).andExpect(html("The result preview is stale")).andExpect(html("Load a fresh preview"));
@@ -523,6 +572,35 @@ class SecurityIntegrationTests {
         }
     }
 
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void mvcRestoresAndEditsAMissingCanonicalHouse() throws Exception {
+        users.initializeHeadmaster(HEADMASTER, INITIAL, true);
+        long adminId = repository.findByUsername(HEADMASTER).orElseThrow().getId();
+        users.changePassword(adminId, new UserService.PasswordChange(INITIAL, UPDATED, UPDATED));
+        Browser admin = login(HEADMASTER, UPDATED, true);
+        long canonical = jdbc.queryForObject("SELECT id FROM houses WHERE code = 'HUFFLEPUFF'", Long.class);
+        mvc.perform(get("/admin/houses").cookie(admin.session())).andExpect(status().isOk())
+                .andExpect(html("/admin/houses/" + canonical + "/delete"));
+        api(post("/admin/houses/{id}/delete", canonical), admin, 302);
+        mvc.perform(get("/houses/{id}", canonical)).andExpect(status().isNotFound());
+        mvc.perform(get("/admin/houses/new").cookie(admin.session())).andExpect(status().isOk())
+                .andExpect(html("value=\"HUFFLEPUFF\"")).andExpect(noHtml("value=\"GRYFFINDOR\""));
+        var metadata = new org.springframework.util.LinkedMultiValueMap<String, String>();
+        Map.of("code", "HUFFLEPUFF", "metadata.name", "Hufflepuff", "metadata.founder", "Helga Hufflepuff",
+                "metadata.motto", "Fair play", "metadata.description", "A welcoming house",
+                "metadata.primaryColor", "#ECB939", "metadata.secondaryColor", "#1A1A1A",
+                "metadata.gemstoneName", "Topaz").forEach(metadata::add);
+        String detail = api(post("/admin/houses/new").params(metadata), admin, 302).getResponse().getRedirectedUrl();
+        mvc.perform(get(detail)).andExpect(status().isOk()).andExpect(html("A welcoming house"));
+        long restored = Long.parseLong(detail.substring(detail.lastIndexOf('/') + 1));
+        metadata.set("metadata.description", "Updated description");
+        api(post("/admin/houses/{id}/edit", restored).params(metadata), admin, 302);
+        mvc.perform(get(detail)).andExpect(status().isOk()).andExpect(html("Updated description"));
+    }
+
+
     private MockHttpServletRequestBuilder passwordForm(Browser browser, String current, String next) {
         return passwordForm(browser, current, next, next);
     }
@@ -535,6 +613,11 @@ class SecurityIntegrationTests {
     private static org.springframework.test.web.servlet.ResultMatcher html(String expected) {
         return org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
                 .string(org.hamcrest.Matchers.containsString(expected));
+    }
+
+    private static org.springframework.test.web.servlet.ResultMatcher noHtml(String unexpected) {
+        return org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                .string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(unexpected)));
     }
 
     private static String hiddenValue(MvcResult result, String name) throws Exception {

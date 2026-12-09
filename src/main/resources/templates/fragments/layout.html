@@ -20,12 +20,15 @@
         <a th:href="@{/login}">Log in</a>
       </th:block>
       <th:block sec:authorize="isAuthenticated()">
-        <a th:href="@{/admin}">Management</a>
-        <a th:href="@{/admin/competitions}">Competitions</a>
-        <a th:href="@{/profile}">Account</a>
+        <th:block th:unless="${mandatoryPasswordChange == true}">
+          <a th:href="@{/admin}">Management</a>
+          <a th:href="@{/admin/competitions}">Competitions</a>
+          <a th:href="@{/profile}">Account</a>
+        </th:block>
+        <a th:if="${mandatoryPasswordChange == true}" th:href="@{/profile/password}">Change password</a>
         <form method="post" th:action="@{/logout}" class="inline"><button type="submit">Log out</button></form>
       </th:block>
-      <th:block sec:authorize="hasRole('HEADMASTER')">
+      <th:block sec:authorize="hasRole('HEADMASTER')" th:unless="${mandatoryPasswordChange == true}">
         <a th:href="@{/admin/users}">Users</a>
         <a th:href="@{/admin/houses}">Manage houses</a>
       </th:block>
@@ -49,7 +52,7 @@
     <input th:if="${houseId != null}" type="hidden" name="houseId" th:value="${houseId}">
     <label>Sort by
       <select name="sort">
-        <option th:each="field : ${sortFields}" th:value="${field}" th:text="${field}" th:selected="${field == sort}"></option>
+        <option th:each="field : ${sortFields}" th:value="${field}" th:text="#{${'sort.' + field}}" th:selected="${field == sort}"></option>
       </select>
     </label>
     <button type="submit">Apply</button>
