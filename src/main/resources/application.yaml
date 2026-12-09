@@ -16,6 +16,13 @@ spring:
     jdbc:
       initialize-schema: never
 
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+
 management:
   endpoints:
     web:

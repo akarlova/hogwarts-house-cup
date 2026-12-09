@@ -1,6 +1,7 @@
 package com.akarlova.hogwartshousecup.service;
 
 import com.akarlova.hogwartshousecup.entity.Competition;
+import com.akarlova.hogwartshousecup.entity.HouseCode;
 import com.akarlova.hogwartshousecup.entity.User;
 import com.akarlova.hogwartshousecup.entity.UserRole;
 import com.akarlova.hogwartshousecup.entity.UserStatus;
@@ -8,6 +9,7 @@ import com.akarlova.hogwartshousecup.repository.CompetitionRepository;
 import com.akarlova.hogwartshousecup.repository.UserRepository;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.util.Set;
@@ -23,10 +25,12 @@ class CompetitionAccess {
 
     private final CompetitionRepository competitions;
     private final UserRepository users;
+    private final JdbcTemplate jdbc;
 
-    CompetitionAccess(CompetitionRepository competitions, UserRepository users) {
+    CompetitionAccess(CompetitionRepository competitions, UserRepository users, JdbcTemplate jdbc) {
         this.competitions = competitions;
         this.users = users;
+        this.jdbc = jdbc;
     }
 
     Competition lock(long id) {
@@ -35,6 +39,20 @@ class CompetitionAccess {
     }
 
     void requireFreeActiveSlot() {
+        // Share the catalog with activations, but exclude house deletion until commit.
+        jdbc.execute("LOCK TABLE houses IN SHARE MODE");
+        if (jdbc.queryForObject("SELECT count(*) FROM houses", Long.class) != HouseCode.values().length) {
+            throw new ServiceException(CONFLICT, "All four canonical houses are required");
+        }
+        requireNoActiveCompetition();
+    }
+
+    void lockCatalogForDeletion() {
+        jdbc.execute("LOCK TABLE houses IN SHARE ROW EXCLUSIVE MODE");
+        requireNoActiveCompetition();
+    }
+
+    private void requireNoActiveCompetition() {
         if (competitions.existsByStatusIn(Set.of(IN_PROGRESS, FINALIZING))) {
             throw new ServiceException(CONFLICT, "Another competition is active");
         }

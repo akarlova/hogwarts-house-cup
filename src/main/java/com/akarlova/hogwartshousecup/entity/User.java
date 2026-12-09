@@ -68,6 +68,10 @@ public class User {
         this.house = house;
     }
 
+    public void changeUsername(String username) {
+        this.username = username;
+    }
+
     public void changePasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
         this.mustChangePassword = false;

@@ -72,13 +72,15 @@ class CompetitionConcurrencyTests {
     private final ActivityService activities;
     private final UserRepository users;
     private final HouseRepository houses;
+    private final HouseService houseManagement;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
 
     @Autowired
     CompetitionConcurrencyTests(CompetitionService competitions, ScoringService scoring, FinalizationService finalization,
                                 DashboardService dashboard, PublishedResults published, ActivityService activities, UserRepository users,
-                                HouseRepository houses, JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
+                                HouseRepository houses, HouseService houseManagement,
+                                JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
         this.competitions = competitions;
         this.scoring = scoring;
         this.finalization = finalization;
@@ -87,6 +89,7 @@ class CompetitionConcurrencyTests {
         this.activities = activities;
         this.users = users;
         this.houses = houses;
+        this.houseManagement = houseManagement;
         this.jdbc = jdbc;
         this.transactions = new TransactionTemplate(transactionManager);
     }
@@ -160,6 +163,32 @@ class CompetitionConcurrencyTests {
 
     private void assertOneWinner(Runnable first, Runnable second) throws Exception {
         assertEquals(1, successfulCalls(first, second));
+    }
+
+    @Test
+    void houseDeletionWaitsForActivationAndCannotRemoveACanonicalHouse() throws Exception {
+        Fixture fixture = createFixture("house-lock", false);
+        long unreferenced = houses.findByCode(HouseCode.HUFFLEPUFF).orElseThrow().getId();
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch ready = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var activation = executor.submit(() -> transactions.executeWithoutResult(status -> {
+                jdbc.queryForObject("SELECT id FROM competitions WHERE id = ? FOR UPDATE", Long.class, fixture.competition());
+                jdbc.execute("LOCK TABLE houses IN SHARE MODE");
+                locked.countDown();
+                await(ready);
+                competitions.start(fixture.headmaster(), fixture.competition());
+            }));
+            var deletion = executor.submit(() -> {
+                await(locked);
+                return attempt(() -> houseManagement.delete(fixture.headmaster(), unreferenced), ready, locked).call();
+            });
+            activation.get(15, TimeUnit.SECONDS);
+            assertEquals(0, deletion.get(15, TimeUnit.SECONDS));
+            assertTrue(houses.existsById(unreferenced));
+        } finally {
+            clean(fixture);
+        }
     }
 
     @Test

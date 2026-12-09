@@ -3,12 +3,10 @@ package com.akarlova.hogwartshousecup.service;
 import com.akarlova.hogwartshousecup.entity.Competition;
 import com.akarlova.hogwartshousecup.entity.CompetitionSettings;
 import com.akarlova.hogwartshousecup.entity.CompetitionStatus;
-import com.akarlova.hogwartshousecup.entity.HouseCode;
 import com.akarlova.hogwartshousecup.entity.User;
 import com.akarlova.hogwartshousecup.repository.ActivityRepository;
 import com.akarlova.hogwartshousecup.repository.CompetitionRepository;
 import com.akarlova.hogwartshousecup.repository.CompetitionSettingsRepository;
-import com.akarlova.hogwartshousecup.repository.HouseRepository;
 import com.akarlova.hogwartshousecup.repository.PointTransactionRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -52,20 +50,18 @@ public class CompetitionService {
     private final CompetitionRepository competitions;
     private final CompetitionSettingsRepository settings;
     private final ActivityRepository activities;
-    private final HouseRepository houses;
     private final PointTransactionRepository points;
     private final CompetitionJournal journal;
     private final JdbcTemplate jdbc;
 
     CompetitionService(CompetitionAccess access, CompetitionRepository competitions,
                        CompetitionSettingsRepository settings, ActivityRepository activities,
-                       HouseRepository houses, PointTransactionRepository points,
+                       PointTransactionRepository points,
                        CompetitionJournal journal, JdbcTemplate jdbc) {
         this.access = access;
         this.competitions = competitions;
         this.settings = settings;
         this.activities = activities;
-        this.houses = houses;
         this.points = points;
         this.journal = journal;
         this.jdbc = jdbc;
@@ -138,8 +134,8 @@ public class CompetitionService {
         Competition competition = access.lock(competitionId);
         User actor = access.headmaster(actorId);
         requireDraft(competition);
-        if (houses.count() != HouseCode.values().length || !settings.existsById(competitionId)) {
-            throw new ServiceException(CONFLICT, "Four canonical houses and competition settings are required");
+        if (!settings.existsById(competitionId)) {
+            throw new ServiceException(CONFLICT, "Competition settings are required");
         }
         competitions.flush();
         if (!Boolean.TRUE.equals(jdbc.queryForObject("""
