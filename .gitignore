@@ -39,3 +39,4 @@ build/
 !.env.dev.example
 !.env.test.example
 !.env.prod.example
+!.env.quickstart.example

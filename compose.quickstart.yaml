@@ -1,0 +1,49 @@
+name: hogwarts-quickstart
+
+services:
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_USER: hogwarts_app
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: "${QUICKSTART_POSTGRES_PASSWORD:?Set QUICKSTART_POSTGRES_PASSWORD in .env.quickstart}"
+      QUICKSTART_DB_PASSWORD: "${QUICKSTART_DB_PASSWORD:?Set QUICKSTART_DB_PASSWORD in .env.quickstart}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init-quickstart.sql:/docker-entrypoint-initdb.d/01-quickstart.sql:ro
+    healthcheck:
+      # The temporary initialization server only accepts Unix socket connections.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hogwarts_prod", "-d", "hogwarts_house_cup_prod"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
+  app:
+    build:
+      context: .
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PROD_POSTGRES_JDBC_URL: jdbc:postgresql://postgres:5432/hogwarts_house_cup_prod
+      PROD_POSTGRES_USER: hogwarts_prod
+      PROD_POSTGRES_PASSWORD: "${QUICKSTART_DB_PASSWORD:?Set QUICKSTART_DB_PASSWORD in .env.quickstart}"
+      HEADMASTER_USERNAME: "${HEADMASTER_USERNAME:-headmaster}"
+      HEADMASTER_PASSWORD: "${HEADMASTER_PASSWORD:?Set HEADMASTER_PASSWORD in .env.quickstart}"
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
+      SPRINGDOC_API_DOCS_ENABLED: "true"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "true"
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${QUICKSTART_APP_HOST_PORT:-8082}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 45s
+
+volumes:
+  postgres-data:

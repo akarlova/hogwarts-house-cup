@@ -2,6 +2,44 @@
 
 Hogwarts House Cup is a server-rendered application for planning a competition, recording points for the four canonical houses, and publishing an official result. The university MVP includes a public scoreboard, professor registration and approval, a role-aware management interface, and a session-authenticated REST API with Swagger UI.
 
+## Docker Quick Start
+
+This is the recommended setup for university reviewers and first-time visitors. Install and start Docker Desktop in Linux container mode with Docker Compose v2. Clone or download the repository and open a terminal in its root. Docker builds the application, and PostgreSQL automatically creates the database and application role. You only need Docker and the environment file.
+
+1. Copy the environment example using Git Bash:
+
+   ```bash
+   cp .env.quickstart.example .env.quickstart
+   ```
+
+   In PowerShell, use `Copy-Item .env.quickstart.example .env.quickstart`.
+
+2. Edit `.env.quickstart` and set three private values: `QUICKSTART_POSTGRES_PASSWORD` for the PostgreSQL administrator, `QUICKSTART_DB_PASSWORD` for the application's dedicated database role, and `HEADMASTER_PASSWORD` for the initial Headmaster login. The initial password must contain at least 12 characters and fit within 72 UTF-8 bytes. `HEADMASTER_USERNAME` defaults to `headmaster`, and `QUICKSTART_APP_HOST_PORT` defaults to `8082`.
+
+3. Start both containers:
+
+   ```bash
+   docker compose -p hogwarts-quickstart --env-file .env.quickstart -f compose.quickstart.yaml up --build -d --wait
+   ```
+
+4. Open http://127.0.0.1:8082 and sign in at `/login`. Change the initial password when prompted, then sign in again with the new password. As Headmaster, open http://127.0.0.1:8082/swagger-ui/index.html. If you changed the host port, use that port in both URLs.
+
+Check health and logs:
+
+```bash
+docker compose -p hogwarts-quickstart --env-file .env.quickstart -f compose.quickstart.yaml ps
+docker compose -p hogwarts-quickstart --env-file .env.quickstart -f compose.quickstart.yaml logs --tail=80
+```
+
+Stop and start again while retaining data:
+
+```bash
+docker compose -p hogwarts-quickstart --env-file .env.quickstart -f compose.quickstart.yaml stop
+docker compose -p hogwarts-quickstart --env-file .env.quickstart -f compose.quickstart.yaml up -d --wait
+```
+
+The Quick Start uses its own network and named volume. The database port stays internal. PostgreSQL runs `scripts/init-quickstart.sql` only when initializing an empty volume. Flyway applies the application migrations, and the application bootstraps a Headmaster on first startup. Editing the environment file after initialization does not change stored database or account passwords. Keep the initialized database passwords in the local environment file. The existing DEV, TEST and local PROD workflows are documented below.
+
 ## Stack and architecture
 
 Java 21, Maven Wrapper, Spring Boot 4.2.0, Spring MVC, Thymeleaf, Bean Validation, Spring Security, Spring Session JDBC, Spring Data JPA, Hibernate, PostgreSQL, Flyway, Actuator, Springdoc OpenAPI 3.2.1, JUnit and MockMvc.
@@ -163,6 +201,7 @@ The multi-stage Dockerfile uses Eclipse Temurin Java 21. The builder downloads M
 ## Swagger and Postman
 
 - **DEV and TEST** enable Swagger UI and OpenAPI. The local DEV URL is http://127.0.0.1:8080/swagger-ui/index.html.
+- **Docker Quick Start** enables Swagger UI and OpenAPI through the loopback-only overrides in compose.quickstart.yaml. The Quick Start URL is http://127.0.0.1:8082/swagger-ui/index.html.
 - **Regular PROD** disables Swagger UI and OpenAPI by default.
 - **Local Docker demonstration** uses the `prod` Spring profile and enables Swagger UI and OpenAPI through the environment overrides in `compose.demo.yaml`. The Docker URL is http://127.0.0.1:8081/swagger-ui/index.html.
 
