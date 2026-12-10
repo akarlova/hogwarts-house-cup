@@ -1,6 +1,16 @@
 # Hogwarts House Cup
 
-Hogwarts House Cup is a server-rendered application for planning a competition, recording points for the four canonical houses, and publishing an official result. The university MVP includes a public scoreboard, professor registration and approval, a role-aware management interface, and a session-authenticated REST API with Swagger UI.
+Hogwarts House Cup is a server-rendered application for planning a competition, recording points for the four canonical houses, and publishing an official result.
+
+## Features
+
+- Competition and activity management.
+- House scoring, bonuses, and penalties.
+- Professor registration and Headmaster approval.
+- Finalization, equalization, and versioned result publication.
+- Public standings and official results.
+- Role-based access, JDBC sessions, and CSRF protection.
+- REST API with interactive Swagger documentation.
 
 ## Docker Quick Start
 
@@ -62,38 +72,7 @@ flowchart LR
     Sessions --> DB
 ```
 
-## Domain model
-
-```mermaid
-erDiagram
-    HOUSE o|--o{ USER : affiliation
-    USER ||--o{ COMPETITION : creates
-    USER o|--o{ COMPETITION : finishes
-    COMPETITION ||--|| COMPETITION_SETTINGS : owns
-    COMPETITION ||--o{ ACTIVITY : contains
-    ACTIVITY }o--o{ HOUSE : participants
-    ACTIVITY }o--o{ USER : assigned_professors
-    COMPETITION ||--o{ POINT_TRANSACTION : contains
-    HOUSE ||--o{ POINT_TRANSACTION : receives
-    USER ||--o{ POINT_TRANSACTION : authors
-    USER o|--o{ POINT_TRANSACTION : edits
-    ACTIVITY o|--o{ POINT_TRANSACTION : activity_results
-```
-
-The model uses OneToOne with a shared primary key for settings, OneToMany for competition activities, two ManyToMany associations for activity participants and assignments, and lazy ManyToOne references. The competition service creates its settings in the same transaction. The settings primary key is also a foreign key.
-
-| Entity | Browser workflows and restrictions |
-|---|---|
-| User | Register a professor, list and open accounts, edit permitted fields, disable or delete. Referenced professors are retained and disabled. |
-| House | Browse and view, restore a missing canonical house, edit metadata, delete an eligible unreferenced house outside an active competition. |
-| Competition | List, view, create, update and delete eligible drafts. |
-| CompetitionSettings | View and edit draft settings. Creation and deletion follow the owning competition. |
-| Activity | List, view, plan, edit, manage participants and assignments, and delete where allowed by the lifecycle. Submit all participant results in one operation. |
-| PointTransaction | Award bonuses and penalties, browse and open operations, correct and cancel with an audit reason. Activity result cancellation keeps the row at zero. Standalone cancellation removes the effective operation and retains its audit. |
-
-## Accounts and competition lifecycle
-
-Guests can browse houses, standings and published results. Public registration creates a pending professor. The Headmaster approves accounts and manages competition configuration, corrections, audit and publication. An approved professor can perform permitted scoring and activity operations irrespective of affiliation or assignment. Browser authentication uses a JDBC session and CSRF protection. Password changes revoke existing sessions.
+## Competition lifecycle
 
 ```mermaid
 stateDiagram-v2
@@ -104,13 +83,14 @@ stateDiagram-v2
     FINISHED --> FINALIZING: Reopen with reason
 ```
 
-Scoring and publication serialize on the competition row. Standalone requests use an idempotency key, and activity submissions write one complete participant batch. Equalization and Reveal confirm a server-side preview sequence. Reveal creates an immutable published revision. During correction the previous revision remains official.
+Approved professors can score during an active competition regardless of house affiliation. The Headmaster manages approvals, finalization, and publication. Activity scores are submitted as one batch, and standalone requests use an idempotency key. Equalization and Reveal confirm a server-side preview sequence. Reopening preserves the last official result until a new immutable revision is published.
 
-## Local development
+## Local Development with IntelliJ IDEA
 
-Prerequisites are a Java 21 JDK, Git, Docker with Compose, and PowerShell or Git Bash. Maven is supplied through the wrapper.
+Use this setup to run and debug Spring Boot directly in IntelliJ IDEA. PostgreSQL runs in Docker and listens on host port `5433` by default. The application runs outside Docker.
 
-1. Copy the applicable tracked environment templates to ignored local files.
+1. Install Java 21, IntelliJ IDEA, Git, and Docker Desktop with Docker Compose v2. Start Docker Desktop in Linux container mode.
+2. From the repository root, create the local files you need on a new setup:
 
    ```bash
    cp .env.example .env
@@ -118,49 +98,64 @@ Prerequisites are a Java 21 JDK, Git, Docker with Compose, and PowerShell or Git
    cp .env.test.example .env.test
    ```
 
-   Set local values for the Compose administrator password and the separate DEV and TEST database passwords. Use the example filenames and variables, with your own values. Keep the actual environment files private. The local PROD template is separate.
+   Set a private `POSTGRES_PASSWORD` in `.env` before initializing PostgreSQL. Use `.env.test` only for the integration suite.
 
-2. Start PostgreSQL on the loopback interface.
+3. Start only PostgreSQL:
 
    ```bash
    docker compose up -d --wait postgres
    ```
 
-3. On a new volume, provision the isolated databases. Run this in PowerShell and follow the script's instructions for enabling login and setting each application role's password.
+4. On a fresh volume, provision the isolated DEV, TEST, and local PROD databases and roles from PowerShell:
 
    ```powershell
    Get-Content -Raw scripts/provision-local-databases.sql |
      docker compose exec -T postgres psql -X -U hogwarts_app -d postgres -f -
    ```
 
-4. In .env.dev, set DEV_POSTGRES_PASSWORD to the DEV role password. To bootstrap a fresh DEV database, set HEADMASTER_USERNAME to your chosen name or leave the default headmaster, and set HEADMASTER_PASSWORD to a private initial password of at least 12 characters and at most 72 UTF-8 bytes. Startup preserves an existing account. Login redirects a first-time Headmaster to change the initial password and then requires a fresh login.
-
-5. Start the DEV profile. Git Bash commands use the active Java 21 installation.
+   Open an administrative psql session:
 
    ```bash
-   (
-     set -a
-     source ./.env.dev
-     set +a
-     SPRING_PROFILES_ACTIVE=dev JAVA_TOOL_OPTIONS=-Duser.timezone=UTC ./mvnw -B -ntp spring-boot:run
-   )
+   docker compose exec postgres psql -X -U hogwarts_app -d postgres
    ```
 
-   Open http://127.0.0.1:8080. In IntelliJ IDEA, select Java 21 and the dev profile, load .env.dev as environment variables and use -Duser.timezone=UTC. The health endpoint is /actuator/health. Flyway owns the schema and Hibernate validates it on startup.
+   Enable the DEV role with `ALTER ROLE hogwarts_dev LOGIN;` and set a private password with the psql command `\password hogwarts_dev`. Repeat for `hogwarts_test` or `hogwarts_prod` when you need those environments, using separate passwords. If you changed `POSTGRES_HOST_PORT` in `.env`, set the same value in the corresponding host-based environment files.
 
-| Route | Purpose |
-|---|---|
-| /, /houses, /houses/{id} | Public landing page and house catalog |
-| /display, /display/result | Standings and official result |
-| /login, /register, /profile, /profile/password | Authentication and account pages |
-| /admin, /admin/competitions | Dashboard and competition management |
-| /admin/users, /admin/houses, /admin/ceremony/{id} | Headmaster workflows |
-| /api/competitions, /api/point-transactions, /api/display/state | Representative REST resources |
-| /swagger-ui/index.html, /v3/api-docs | Swagger UI and OpenAPI JSON for Headmasters where enabled |
+5. Set `DEV_POSTGRES_PASSWORD` in `.env.dev` to the password assigned to `hogwarts_dev`. For a fresh DEV database, set a private `HEADMASTER_PASSWORD` of at least 12 characters and at most 72 UTF-8 bytes. `HEADMASTER_USERNAME` defaults to `headmaster`. Startup preserves an existing Headmaster account. For the TEST suite, set `TEST_POSTGRES_PASSWORD` in `.env.test` to the password assigned to `hogwarts_test`.
+6. Open the repository root or `pom.xml` in IntelliJ IDEA and import it as a Maven project.
+7. In **Run ? Edit Configurations**, create a **Spring Boot** configuration:
 
-## Run the university demo in Docker
+   | Setting | Value |
+   |---|---|
+   | Main class | `com.akarlova.hogwartshousecup.HogwartsHouseCupApplication` |
+   | JDK | Java 21 |
+   | Active profiles | `dev` |
+   | Environment variables | Load `.env.dev` |
+   | VM options | `-Duser.timezone=UTC` |
 
-Install Docker Desktop in Linux container mode and verify that docker compose version works. First complete local environment setup and PostgreSQL provisioning above. On a fresh volume, enable login and set separate passwords for hogwarts_dev, hogwarts_test and hogwarts_prod. In the administrative psql prompt use ALTER ROLE <role> LOGIN; for each role and \password <role> to enter its password interactively. On a new setup, create the private local environment file:
+8. Select **Run** or **Debug** and open http://127.0.0.1:8080. Check http://127.0.0.1:8080/actuator/health for `UP`. Sign in at `/login`, complete any required initial password change, and sign in again. Swagger opens for Headmasters at http://127.0.0.1:8080/swagger-ui/index.html.
+
+**Maven Wrapper alternative.** Start PostgreSQL and prepare `.env.dev` as above, then run from Git Bash:
+
+```bash
+(
+  set -a
+  source ./.env.dev
+  set +a
+  SPRING_PROFILES_ACTIVE=dev JAVA_TOOL_OPTIONS=-Duser.timezone=UTC ./mvnw -B -ntp spring-boot:run
+)
+```
+
+## Advanced Docker Setup for Developers
+
+Use this optional setup with the [provisioned local PostgreSQL infrastructure](#local-development-with-intellij-idea). [Docker Quick Start](#docker-quick-start) already provides a separate working installation for first-time users.
+
+<details>
+<summary>Build and run the local PROD demo on port 8081</summary>
+
+
+
+Complete local PostgreSQL provisioning and enable login for `hogwarts_prod` as described above. On a new setup, create the private local environment file:
 
 ```bash
 cp .env.prod.example .env.prod
@@ -168,7 +163,7 @@ cp .env.prod.example .env.prod
 
 Set `PROD_POSTGRES_PASSWORD` to the private password assigned to `hogwarts_prod`. Set `HEADMASTER_PASSWORD` to a private initial password if the database has no Headmaster. `HEADMASTER_USERNAME` is optional. The existing `.env` also requires the private `POSTGRES_PASSWORD` for PostgreSQL provisioning. Keep the host JDBC settings in `.env.prod` for direct PROD runs. The demo supplies its own internal JDBC URL.
 
-The databases are separate. IntelliJ with dev uses hogwarts_house_cup, the integration suite uses hogwarts_house_cup_test, and the container uses hogwarts_house_cup_prod. Run the PostgreSQL-backed test suite before building the image. The initial Headmaster password must have at least 12 characters and at most 72 UTF-8 bytes. The default username is `headmaster`. An existing account continues with its current password.
+The demo uses `hogwarts_house_cup_prod`. IntelliJ DEV uses `hogwarts_house_cup` and tests use `hogwarts_house_cup_test`. Run the PostgreSQL-backed suite before building. The initial password has the same length limits as DEV, and startup preserves an existing account.
 
 From the repository root:
 
@@ -194,9 +189,11 @@ Stop only the application:
 docker compose --env-file .env --env-file .env.prod -f compose.yaml -f compose.demo.yaml stop app
 ```
 
-The opt-in overlay connects the app to postgres:5432 on the project network using the dedicated non-superuser hogwarts_prod. The ordinary docker compose up -d --wait postgres command still starts only the existing database service. PostgreSQL retains its named volume when the application stops, restarts or is recreated. Flyway migrates the local PROD schema on startup. The app waits for the database healthcheck, then reports health through Actuator.
+The overlay connects to `postgres:5432` using the non-superuser role `hogwarts_prod`. PostgreSQL keeps its named volume when the app is stopped or recreated. The app waits for PostgreSQL health and applies Flyway migrations at startup.
 
-The multi-stage Dockerfile uses Eclipse Temurin Java 21. The builder downloads Maven with the repository wrapper and caches dependency resolution before copying production sources. The runtime image contains the executable JAR and a Java 21 JRE and runs under a non-root UID in UTC. The build context excludes local environment files and existing build output. Database passwords and initial account settings are supplied only at runtime.
+The multi-stage Dockerfile builds with Maven Wrapper and runs the JAR in Eclipse Temurin Java 21 as a non-root user in UTC. The build context excludes local environment files and build output. Credentials are passed at runtime.
+
+</details>
 
 ## Swagger and Postman
 
@@ -233,4 +230,4 @@ The scoringHistoryUsesConstantStatementCountAcrossPageSizes test in ActivityAndP
 
 ## Project status
 
-The university MVP includes functional public and management pages, validation, persisted scoring, published revision history and REST documentation. The corporate presentation work is planned separately and includes final artwork, an animated scoreboard, a fullscreen ceremony, integration rehearsal, deployment and a standalone static demo.
+The university MVP is complete. Planned corporate work includes final artwork, an animated scoreboard, a fullscreen ceremony, integration rehearsal, deployment, and a standalone static demo.
