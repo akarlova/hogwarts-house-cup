@@ -1,0 +1,28 @@
+services:
+  app:
+    image: hogwarts-house-cup:local
+    build:
+      context: .
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PROD_POSTGRES_JDBC_URL: jdbc:postgresql://postgres:5432/hogwarts_house_cup_prod
+      PROD_POSTGRES_USER: hogwarts_prod
+      PROD_POSTGRES_PASSWORD: "${PROD_POSTGRES_PASSWORD:?Set PROD_POSTGRES_PASSWORD in .env.prod}"
+      HEADMASTER_USERNAME: "${HEADMASTER_USERNAME:-headmaster}"
+      HEADMASTER_PASSWORD: "${HEADMASTER_PASSWORD:-}"
+      # These HTTP and documentation overrides are for the loopback demonstration.
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
+      SPRINGDOC_API_DOCS_ENABLED: "true"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "true"
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${DEMO_APP_HOST_PORT:-8081}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 45s

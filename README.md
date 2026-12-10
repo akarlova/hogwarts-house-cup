@@ -118,11 +118,55 @@ Prerequisites are a Java 21 JDK, Git, Docker with Compose, and PowerShell or Git
 | /admin, /admin/competitions | Dashboard and competition management |
 | /admin/users, /admin/houses, /admin/ceremony/{id} | Headmaster workflows |
 | /api/competitions, /api/point-transactions, /api/display/state | Representative REST resources |
-| /swagger-ui/index.html, /v3/api-docs | Swagger UI and OpenAPI JSON for Headmasters in DEV and TEST |
+| /swagger-ui/index.html, /v3/api-docs | Swagger UI and OpenAPI JSON for Headmasters where enabled |
+
+## Run the university demo in Docker
+
+Install Docker Desktop in Linux container mode and verify that docker compose version works. First complete local environment setup and PostgreSQL provisioning above. On a fresh volume, enable login and set separate passwords for hogwarts_dev, hogwarts_test and hogwarts_prod. In the administrative psql prompt use ALTER ROLE <role> LOGIN; for each role and \password <role> to enter its password interactively. On a new setup, create the private local environment file:
+
+```bash
+cp .env.prod.example .env.prod
+```
+
+Set `PROD_POSTGRES_PASSWORD` to the private password assigned to `hogwarts_prod`. Set `HEADMASTER_PASSWORD` to a private initial password if the database has no Headmaster. `HEADMASTER_USERNAME` is optional. The existing `.env` also requires the private `POSTGRES_PASSWORD` for PostgreSQL provisioning. Keep the host JDBC settings in `.env.prod` for direct PROD runs. The demo supplies its own internal JDBC URL.
+
+The databases are separate. IntelliJ with dev uses hogwarts_house_cup, the integration suite uses hogwarts_house_cup_test, and the container uses hogwarts_house_cup_prod. Run the PostgreSQL-backed test suite before building the image. The initial Headmaster password must have at least 12 characters and at most 72 UTF-8 bytes. The default username is `headmaster`. An existing account continues with its current password.
+
+From the repository root:
+
+```bash
+docker compose --env-file .env --env-file .env.prod -f compose.yaml -f compose.demo.yaml config -q
+docker compose --env-file .env --env-file .env.prod -f compose.yaml -f compose.demo.yaml build app
+docker compose --env-file .env --env-file .env.prod -f compose.yaml -f compose.demo.yaml up -d --wait app
+```
+
+Open http://127.0.0.1:8081. The port can be changed via DEMO_APP_HOST_PORT in .env.prod. Sign in at /login. A newly initialized Headmaster must change the initial password at /profile/password, then sign in again. The demo uses the `prod` Spring profile with local overrides in `compose.demo.yaml` for Swagger and HTTP-compatible session cookies. Regular PROD keeps Secure session cookies.
+
+Check health and logs:
+
+```bash
+docker compose --env-file .env --env-file .env.prod -f compose.yaml -f compose.demo.yaml ps
+curl -fsS http://127.0.0.1:8081/actuator/health
+docker compose --env-file .env --env-file .env.prod -f compose.yaml -f compose.demo.yaml logs --tail=80 app
+```
+
+Stop only the application:
+
+```bash
+docker compose --env-file .env --env-file .env.prod -f compose.yaml -f compose.demo.yaml stop app
+```
+
+The opt-in overlay connects the app to postgres:5432 on the project network using the dedicated non-superuser hogwarts_prod. The ordinary docker compose up -d --wait postgres command still starts only the existing database service. PostgreSQL retains its named volume when the application stops, restarts or is recreated. Flyway migrates the local PROD schema on startup. The app waits for the database healthcheck, then reports health through Actuator.
+
+The multi-stage Dockerfile uses Eclipse Temurin Java 21. The builder downloads Maven with the repository wrapper and caches dependency resolution before copying production sources. The runtime image contains the executable JAR and a Java 21 JRE and runs under a non-root UID in UTC. The build context excludes local environment files and existing build output. Database passwords and initial account settings are supplied only at runtime.
 
 ## Swagger and Postman
 
-Sign in at /login as the Headmaster and open /swagger-ui/index.html in the same browser. Springdoc supplies the CSRF header for state-changing requests. Swagger UI and OpenAPI are disabled in PROD.
+- **DEV and TEST** enable Swagger UI and OpenAPI. The local DEV URL is http://127.0.0.1:8080/swagger-ui/index.html.
+- **Regular PROD** disables Swagger UI and OpenAPI by default.
+- **Local Docker demonstration** uses the `prod` Spring profile and enables Swagger UI and OpenAPI through the environment overrides in `compose.demo.yaml`. The Docker URL is http://127.0.0.1:8081/swagger-ui/index.html.
+
+Sign in at `/login` as Headmaster and open Swagger in the same browser session after completing any required password change. Springdoc supplies the CSRF header for state-changing requests.
 
 To use Postman, save the OpenAPI JSON from /v3/api-docs in the authenticated browser and import the file in Postman. Use the same local base URL throughout and enable Postman's cookie jar. In Postman:
 
