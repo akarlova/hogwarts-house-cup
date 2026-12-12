@@ -1,31 +1,31 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Professor registration', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.professor_registration}, ~{::section})}">
 <section>
-<h1>Register as a professor</h1>
-<p>The Headmaster must approve new professor accounts.</p>
+<h1 th:text="#{ui.register_as_a_professor}"></h1>
+<p th:text="#{ui.the_headmaster_must_approve_new_professor_accounts}"></p>
 <form method="post" th:action="@{/register}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
-  <label>Username
+  <label><th:block th:text="#{ui.username}"></th:block>
   <input type="text" th:field="*{username}">
   <span class="field-error" th:errors="*{username}"></span>
 </label>
-<label>House affiliation
+<label><th:block th:text="#{ui.house_affiliation}"></th:block>
   <select th:field="*{houseId}">
-    <option value="">None</option>
+    <option value="" th:text="#{ui.none}"></option>
     <option th:each="house : ${houses}" th:value="${house.id}" th:text="${house.metadata.name}"></option>
   </select>
   <span class="field-error" th:errors="*{houseId}"></span>
 </label>
-<label>Password
+<label><th:block th:text="#{ui.password}"></th:block>
   <input type="password" name="password" autocomplete="new-password" required>
   <span class="field-error" th:errors="*{password}"></span>
 </label>
-<label>Confirm password
+<label><th:block th:text="#{ui.confirm_password}"></th:block>
   <input type="password" name="passwordConfirmation" autocomplete="new-password" required>
   <span class="field-error" th:errors="*{passwordConfirmation}"></span>
 </label>
-  <button type="submit">Register</button>
+  <button type="submit" th:text="#{ui.register}"></button>
 </form>
 </section>
 </html>

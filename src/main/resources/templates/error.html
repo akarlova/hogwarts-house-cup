@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Request error', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.request_error}, ~{::section})}">
 <section>
 <h1 th:switch="${status}">
-  <span th:case="400">Check your request</span>
-  <span th:case="403">Access forbidden</span>
-  <span th:case="404">Page or record not found</span>
-  <span th:case="409">Action conflicts with current state</span>
-  <span th:case="*">The request could not be completed</span>
+  <span th:case="400" th:text="#{ui.check_your_request}"></span>
+  <span th:case="403" th:text="#{ui.access_forbidden}"></span>
+  <span th:case="404" th:text="#{ui.page_or_record_not_found}"></span>
+  <span th:case="409" th:text="#{ui.action_conflicts_with_current_state}"></span>
+  <span th:case="*" th:text="#{ui.the_request_could_not_be_completed}"></span>
 </h1>
 <p th:if="${notice != null}" th:text="${notice}"></p>
 <p th:if="${status != null}" th:text="|HTTP ${status}|"></p>
-<a th:href="@{/}">Return home</a>
+<a th:href="@{/}" th:text="#{ui.return_home}"></a>
 </section>
 </html>

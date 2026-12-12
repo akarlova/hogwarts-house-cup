@@ -60,7 +60,7 @@ class HouseManagementController {
                   BindingResult errors, Model model, HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, editor(null, model), () -> {
             var house = houses.create(actor.actorId(), form.code(), form.metadata());
-            return MvcForms.redirect("/houses/" + house.id(), flash, "House created.");
+            return MvcForms.redirect("/houses/" + house.id(), flash, "success.house_created");
         });
     }
 
@@ -77,14 +77,14 @@ class HouseManagementController {
                   HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, editor(id, model), () -> {
             houses.update(actor.actorId(), id, form.metadata());
-            return MvcForms.redirect("/houses/" + id, flash, "House details updated.");
+            return MvcForms.redirect("/houses/" + id, flash, "success.house_details_updated");
         });
     }
 
     @PostMapping("/{id}/delete")
     String delete(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable long id, RedirectAttributes flash) {
         houses.delete(actor.actorId(), id);
-        return MvcForms.redirect("/admin/houses", flash, "House deleted.");
+        return MvcForms.redirect("/admin/houses", flash, "success.house_deleted");
     }
 
     private String editor(Long id, Model model) {

@@ -7,6 +7,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Set;
@@ -17,6 +18,12 @@ import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.INVALI
 final class MvcForms {
 
     private MvcForms() {
+    }
+
+    static String businessKey(ServiceException error) {
+        // MVC maps the existing public service messages while REST keeps its original contract.
+        return "business." + error.getMessage().toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
     }
 
     static HttpStatus status(ServiceException error) {
@@ -37,7 +44,8 @@ final class MvcForms {
             return action.get();
         } catch (ServiceException error) {
             response.setStatus(status(error).value());
-            errors.reject("business", error.getMessage());
+            errors.addError(new ObjectError(errors.getObjectName(),
+                    new String[]{businessKey(error), "business.fallback"}, null, null));
         } catch (ConstraintViolationException error) {
             response.setStatus(400);
             for (var violation : error.getConstraintViolations()) {
@@ -47,8 +55,8 @@ final class MvcForms {
         return view;
     }
 
-    static String redirect(String path, RedirectAttributes flash, String message) {
-        flash.addFlashAttribute("success", message);
+    static String redirect(String path, RedirectAttributes flash, String messageKey) {
+        flash.addFlashAttribute("success", messageKey);
         return "redirect:" + path;
     }
 

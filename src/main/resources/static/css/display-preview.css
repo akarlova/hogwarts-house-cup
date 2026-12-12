@@ -1,0 +1,164 @@
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-public-heading);
+}
+
+.display-scene {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  width: min(100vw, 100dvh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  background: url("../images/display/backgrounds/great-hall-background.png") center / cover no-repeat;
+}
+
+.display-heading {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: .25%;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  width: 45%;
+  aspect-ratio: 3;
+  display: grid;
+  place-items: center;
+  background: url("../images/display/decorations/title-parchment.png") center / contain no-repeat;
+}
+
+.display-heading h1 {
+  margin: 0 0 1%;
+  color: #4b2113;
+  font-size: 3.25cqw;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 .045em #f4d896;
+}
+
+.display-house {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--column-center);
+  translate: -50% 0;
+  width: 20%;
+  text-align: center;
+}
+
+.house-banner, .house-vessel, .house-crest {
+  position: absolute;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+.house-banner {
+  inset-block-start: 22%;
+  width: 67%;
+  height: auto;
+}
+
+.house-vessel {
+  inset-block-end: 8.8%;
+  height: 46%;
+  aspect-ratio: 1 / 2;
+  isolation: isolate;
+}
+
+.house-vessel::before {
+  content: "";
+  position: absolute;
+  inset: auto 8% 0;
+  height: 3%;
+  border-radius: 50%;
+  background: #210f09a6;
+  filter: blur(.21cqw);
+}
+
+.vessel-back, .vessel-gems, .vessel-front {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+}
+
+.vessel-back { background-image: url("../images/display/vessels/vessel-back.png"); }
+.vessel-front { background-image: url("../images/display/vessels/vessel-front.png"); }
+
+.house-vessel:not([data-score-sign="negative"]):has(.vessel-gems img) .vessel-front {
+  /* Reveal the rear floor through the duplicated interior in the front PNG.
+     The outer glass walls and the front edge of the rim stay in front. */
+  mask-image: radial-gradient(ellipse 30% 2.5% at 50% 78.2%, transparent 94%, #000 100%);
+}
+
+.vessel-gems {
+  mask: url("../images/display/vessels/vessel-interior-mask.png") center / 100% 100% no-repeat;
+}
+
+.vessel-gems:has(img)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: var(--floor-contact-y);
+  translate: -50% -50%;
+  width: var(--pile-footprint);
+  height: 2%;
+  background: radial-gradient(ellipse, #25150d9c, #25150d00 72%);
+}
+
+.house-vessel[data-score-sign="negative"] .vessel-gems { visibility: hidden; }
+
+.vessel-gems img {
+  position: absolute;
+  width: var(--gem-size);
+  height: auto;
+  translate: -50% -50%;
+  rotate: var(--gem-angle);
+}
+
+.house-score {
+  position: absolute;
+  inset: 27% 14% auto;
+  margin: 0;
+  aspect-ratio: 3 / 2;
+  display: grid;
+  place-items: center;
+  background: url("../images/display/decorations/score-plaque.png") center / contain no-repeat;
+  color: #32180e;
+  line-height: 1;
+}
+
+.house-score [data-score] {
+  font-size: 3.15cqw;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.house-score [data-score][data-compact] { font-size: 2.18cqw; }
+.house-vessel[data-score-sign="negative"] [data-score] { color: #851d1a; }
+
+.house-crest {
+  inset-block-end: 1.5%;
+  width: 37%;
+  height: auto;
+}
+
+.display-mode {
+  position: absolute;
+  inset: auto 0 2%;
+  margin: 0;
+  text-align: center;
+  color: #f8e4b9;
+  font: var(--font-weight-medium) max(9px, .8cqw) / 1.2 var(--font-admin);
+  text-shadow: 0 1px 3px #170b03, 0 0 8px #170b03;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

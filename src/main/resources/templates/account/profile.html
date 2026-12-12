@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Your account', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.your_account}, ~{::section})}">
 <section>
-<h1>Your account</h1>
+<h1 th:text="#{ui.your_account}"></h1>
 <dl class="details">
-  <dt>Username</dt><dd th:text="${account.username}"></dd>
-  <dt>Role</dt><dd th:text="${account.role}"></dd>
-  <dt>Status</dt><dd th:text="${account.status}"></dd>
-  <dt>House affiliation</dt><dd th:text="${account.houseCode ?: 'None'}"></dd>
+  <dt th:text="#{ui.username}"></dt><dd th:text="${account.username}"></dd>
+  <dt th:text="#{ui.role}"></dt><dd th:text="#{${'enum.role.' + account.role.name()}}"></dd>
+  <dt th:text="#{ui.status}"></dt><dd th:text="#{${'enum.account.' + account.status.name()}}"></dd>
+  <dt th:text="#{ui.house_affiliation}"></dt><dd th:text="${account.houseCode != null ? #messages.msg('house.' + account.houseCode.name()) : #messages.msg('ui.none')}"></dd>
 </dl>
-<a class="button" th:href="@{/profile/password}">Change password</a>
+<a class="button" th:href="@{/profile/password}" th:text="#{ui.change_password}"></a>
 </section>
 </html>

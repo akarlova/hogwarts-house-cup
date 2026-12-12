@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Competition settings', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.competition_settings}, ~{::section})}">
 <section>
 <p><a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a></p>
-<h1>Competition settings</h1>
-<p>These settings are created and removed with the competition.</p>
+<h1 th:text="#{ui.competition_settings}"></h1>
+<p th:text="#{ui.these_settings_are_created_and_removed_with}"></p>
 <dl class="details">
-  <dt>Sound</dt><dd th:text="${settings.soundEnabled ? 'Enabled' : 'Disabled'}"></dd>
-  <dt>Ceremony music</dt><dd th:text="${settings.ceremonyMusicEnabled ? 'Enabled' : 'Disabled'}"></dd>
-  <dt>Gryffindor team label</dt><dd th:text="${settings.gryffindorTeamLabel ?: 'None'}"></dd>
-  <dt>Slytherin team label</dt><dd th:text="${settings.slytherinTeamLabel ?: 'None'}"></dd>
-  <dt>Ravenclaw team label</dt><dd th:text="${settings.ravenclawTeamLabel ?: 'None'}"></dd>
-  <dt>Hufflepuff team label</dt><dd th:text="${settings.hufflepuffTeamLabel ?: 'None'}"></dd>
+  <dt th:text="#{ui.sound}"></dt><dd th:text="${settings.soundEnabled ? #messages.msg('ui.enabled') : #messages.msg('ui.disabled')}"></dd>
+  <dt th:text="#{ui.ceremony_music}"></dt><dd th:text="${settings.ceremonyMusicEnabled ? #messages.msg('ui.enabled') : #messages.msg('ui.disabled')}"></dd>
+  <dt th:text="#{ui.gryffindor_team_label}"></dt><dd th:text="${settings.gryffindorTeamLabel ?: #messages.msg('ui.none')}"></dd>
+  <dt th:text="#{ui.slytherin_team_label}"></dt><dd th:text="${settings.slytherinTeamLabel ?: #messages.msg('ui.none')}"></dd>
+  <dt th:text="#{ui.ravenclaw_team_label}"></dt><dd th:text="${settings.ravenclawTeamLabel ?: #messages.msg('ui.none')}"></dd>
+  <dt th:text="#{ui.hufflepuff_team_label}"></dt><dd th:text="${settings.hufflepuffTeamLabel ?: #messages.msg('ui.none')}"></dd>
 </dl>
-<a class="button" th:if="${competition.status.name() == 'CREATED'}" th:href="@{/admin/manage/competitions/{id}/settings/edit(id=${competition.id})}">Edit settings</a>
+<a class="button" th:if="${competition.status.name() == 'CREATED'}" th:href="@{/admin/manage/competitions/{id}/settings/edit(id=${competition.id})}" th:text="#{ui.edit_settings}"></a>
 </section>
 </html>

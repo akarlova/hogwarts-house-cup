@@ -1,19 +1,19 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Activity participants', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.activity_participants}, ~{::section})}">
 <section>
-<h1>Edit participants</h1>
+<h1 th:text="#{ui.edit_participants}"></h1>
 <form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
   <fieldset>
-  <legend>Participating houses</legend>
+  <legend th:text="#{ui.participating_houses}"></legend>
   <label class="check" th:each="house : ${houses}">
     <input type="checkbox" th:field="*{houseIds}" th:value="${house.id}">
     <span th:text="${house.metadata.name}"></span>
   </label>
   <p class="field-error" th:errors="*{houseIds}"></p>
 </fieldset>
-  <button type="submit">Save participants</button>
+  <button type="submit" th:text="#{ui.save_participants}"></button>
 </form>
 </section>
 </html>

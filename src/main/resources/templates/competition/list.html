@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Competitions', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.competitions}, ~{::section})}">
 <section>
-<h1>Competitions</h1>
-<p sec:authorize="hasRole('HEADMASTER')"><a class="button" th:href="@{/admin/manage/competitions/new}">Create competition</a></p>
-<p th:if="${page.empty}">No competitions on this page.</p>
+<h1 th:text="#{ui.competitions}"></h1>
+<p sec:authorize="hasRole('HEADMASTER')"><a class="button" th:href="@{/admin/manage/competitions/new}" th:text="#{ui.create_competition}"></a></p>
+<p class="empty-state" th:if="${page.empty}" th:text="#{ui.no_competitions_on_this_page}"></p>
 <div class="table-wrap" th:unless="${page.empty}">
 <table>
-  <thead><tr><th>Competition</th><th>Game date</th><th>Status</th></tr></thead>
+  <thead><tr><th th:text="#{ui.competition}"></th><th th:text="#{ui.game_date}"></th><th th:text="#{ui.status}"></th></tr></thead>
   <tbody>
   <tr th:each="competition : ${page.content}">
     <td><a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a></td>
     <td th:text="${competition.gameDate}"></td>
-    <td><span class="status" th:text="${competition.status}"></span></td>
+    <td><span class="status" th:text="#{${'enum.competition.' + competition.status.name()}}"></span></td>
   </tr>
   </tbody>
 </table>

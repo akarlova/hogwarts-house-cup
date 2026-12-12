@@ -68,35 +68,35 @@ class UserManagementController {
                   Model model, HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, editor(id, model), () -> {
             users.update(actor.actorId(), id, form);
-            return MvcForms.redirect(ROOT + "/" + id, flash, "Professor details updated.");
+            return MvcForms.redirect(ROOT + "/" + id, flash, "success.professor_details_updated");
         });
     }
 
     @PostMapping("/{id}/approve")
     String approve(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable long id, RedirectAttributes flash) {
         users.approve(actor.actorId(), id);
-        return MvcForms.redirect(ROOT + "/" + id, flash, "Professor approved.");
+        return MvcForms.redirect(ROOT + "/" + id, flash, "success.professor_approved");
     }
 
     @PostMapping("/{id}/reject")
     String reject(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable long id, RedirectAttributes flash) {
         users.reject(actor.actorId(), id);
-        return MvcForms.redirect(ROOT + "/" + id, flash, "Professor rejected.");
+        return MvcForms.redirect(ROOT + "/" + id, flash, "success.professor_rejected");
     }
 
     @PostMapping("/{id}/disable")
     String disable(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable long id, RedirectAttributes flash) {
         users.disable(actor.actorId(), id);
-        return MvcForms.redirect(ROOT + "/" + id, flash, "Professor disabled.");
+        return MvcForms.redirect(ROOT + "/" + id, flash, "success.professor_disabled");
     }
 
     @PostMapping("/{id}/delete")
     String delete(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable long id, RedirectAttributes flash) {
         var outcome = users.delete(actor.actorId(), id);
         if (outcome == UserService.Deletion.RETAINED_DISABLED) {
-            return MvcForms.redirect(ROOT + "/" + id, flash, "Professor disabled because historical records reference this account.");
+            return MvcForms.redirect(ROOT + "/" + id, flash, "success.professor_disabled_because_historical_records_reference_this_account");
         }
-        return MvcForms.redirect(ROOT, flash, "Professor deleted.");
+        return MvcForms.redirect(ROOT, flash, "success.professor_deleted");
     }
 
     private String editor(long id, Model model) {

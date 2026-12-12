@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hogwarts House Cup · Static Preview</title>
+  <link rel="stylesheet" th:href="@{/css/tokens.css}">
+  <link rel="stylesheet" th:href="@{/css/display-preview.css}">
+  <script defer th:src="@{/js/display-preview.js}"></script>
+</head>
+<body class="ui-public ui-cinematic">
+  <main class="display-scene" aria-labelledby="display-title" aria-describedby="display-mode">
+    <header class="display-heading">
+      <h1 id="display-title">Hogwarts House Cup</h1>
+    </header>
+    <div class="display-houses"></div>
+    <p class="display-mode" id="display-mode">Static preview · Demonstration scores</p>
+  </main>
+  <template id="display-house">
+    <section class="display-house">
+      <img class="house-banner" alt="" width="1024" height="1536">
+      <h2 class="house-name visually-hidden"></h2>
+      <div class="house-vessel">
+        <div class="vessel-back" aria-hidden="true"></div>
+        <div class="vessel-gems" data-gems aria-hidden="true"></div>
+        <div class="vessel-front" aria-hidden="true"></div>
+        <p class="house-score"><span class="visually-hidden">Demonstration score </span><span data-score></span></p>
+        <img class="house-crest" alt="" width="256" height="256">
+      </div>
+    </section>
+  </template>
+</body>
+</html>

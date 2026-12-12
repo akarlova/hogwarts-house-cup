@@ -1,35 +1,35 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Competition', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.competition}, ~{::section})}">
 <section>
-<p><a th:href="@{/admin/competitions}">Competitions</a></p>
+<p><a th:href="@{/admin/competitions}" th:text="#{ui.competitions}"></a></p>
 <h1 th:text="${competition.name}"></h1>
-<p><span class="status" th:text="${competition.status}"></span> <span th:text="${competition.gameDate}"></span></p>
+<p><span class="status" th:text="#{${'enum.competition.' + competition.status.name()}}"></span> <span th:text="${competition.gameDate}"></span></p>
 <div class="actions">
-  <a class="button" th:href="@{/admin/competitions/{id}/activities(id=${competition.id})}">Activities</a>
-  <a class="button" th:href="@{/admin/competitions/{id}/points(id=${competition.id})}">Scoring history</a>
-  <a th:href="@{/admin/competitions/{id}/results(id=${competition.id})}">Published revisions</a>
-  <a th:if="${competition.status.name() == 'IN_PROGRESS'}" th:href="@{/admin/competitions/{id}/points/new(id=${competition.id})}">Award points or apply a penalty</a>
+  <a class="button" th:href="@{/admin/competitions/{id}/activities(id=${competition.id})}" th:text="#{ui.activities}"></a>
+  <a class="button" th:href="@{/admin/competitions/{id}/points(id=${competition.id})}" th:text="#{ui.scoring_history}"></a>
+  <a th:href="@{/admin/competitions/{id}/results(id=${competition.id})}" th:text="#{ui.published_revisions}"></a>
+  <a th:if="${competition.status.name() == 'IN_PROGRESS'}" th:href="@{/admin/competitions/{id}/points/new(id=${competition.id})}" th:text="#{ui.award_points_or_apply_a_penalty}"></a>
 </div>
 <div sec:authorize="hasRole('HEADMASTER')" class="actions">
-  <a th:href="@{/admin/manage/competitions/{id}/settings(id=${competition.id})}">Settings</a>
-  <a th:href="@{/admin/manage/competitions/{id}/audit(id=${competition.id})}">Audit history</a>
-  <a th:href="@{/admin/ceremony/{id}(id=${competition.id})}">Finalization</a>
-  <a th:if="${competition.status.name() == 'FINALIZING'}" th:href="@{/admin/competitions/{id}/points/new(id=${competition.id})}">Final scoring adjustment</a>
+  <a th:href="@{/admin/manage/competitions/{id}/settings(id=${competition.id})}" th:text="#{ui.settings}"></a>
+  <a th:href="@{/admin/manage/competitions/{id}/audit(id=${competition.id})}" th:text="#{ui.audit_history}"></a>
+  <a th:href="@{/admin/ceremony/{id}(id=${competition.id})}" th:text="#{ui.finalization}"></a>
+  <a th:if="${competition.status.name() == 'FINALIZING'}" th:href="@{/admin/competitions/{id}/points/new(id=${competition.id})}" th:text="#{ui.final_scoring_adjustment}"></a>
   <th:block th:if="${competition.status.name() == 'CREATED'}">
-    <a th:href="@{/admin/manage/competitions/{id}/edit(id=${competition.id})}">Edit draft</a>
-    <form method="post" class="inline"  th:action="@{/admin/manage/competitions/{id}/start(id=${competition.id})}"><button type="submit">Start competition</button></form>
-    <form method="post" class="inline"  th:action="@{/admin/manage/competitions/{id}/delete(id=${competition.id})}"><button type="submit">Delete draft</button></form>
+    <a th:href="@{/admin/manage/competitions/{id}/edit(id=${competition.id})}" th:text="#{ui.edit_draft}"></a>
+    <form method="post" class="inline"  th:action="@{/admin/manage/competitions/{id}/start(id=${competition.id})}"><button type="submit" th:text="#{ui.start_competition}"></button></form>
+    <form method="post" class="inline"  th:action="@{/admin/manage/competitions/{id}/delete(id=${competition.id})}"><button type="submit" class="button-danger" th:text="#{ui.delete_draft}"></button></form>
   </th:block>
 </div>
-<h2>Current scores</h2>
+<h2 th:text="#{ui.current_scores}"></h2>
 <div th:replace="~{fragments/layout :: scoreCards(${houses}, ${scores})}"></div>
-<h2>Activities</h2>
-<p th:if="${activities.empty}">No activities planned.</p>
+<h2 th:text="#{ui.activities}"></h2>
+<p th:if="${activities.empty}" th:text="#{ui.no_activities_planned}"></p>
 <ul>
   <li th:each="activity : ${activities}">
     <a th:href="@{/admin/competitions/{cid}/activities/{id}(cid=${competition.id},id=${activity.id})}" th:text="${activity.name}"></a>
-    <span class="status" th:text="${activity.status}"></span>
+    <span class="status" th:text="#{${'enum.activity.' + activity.status.name()}}"></span>
   </li>
 </ul>
 </section>

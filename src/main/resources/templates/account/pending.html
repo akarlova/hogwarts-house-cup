@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Registration pending', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.registration_pending}, ~{::section})}">
 <section>
-<h1>Registration submitted</h1>
-<p class="notice success">Your professor account is pending approval. You can log in once the Headmaster approves it.</p>
-<a th:href="@{/login}">Go to login</a>
+<h1 th:text="#{ui.registration_submitted}"></h1>
+<p class="notice success" th:text="#{ui.your_professor_account_is_pending_approval_you}"></p>
+<a th:href="@{/login}" th:text="#{ui.go_to_login}"></a>
 </section>
 </html>

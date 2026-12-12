@@ -1,26 +1,26 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Competition standings', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.competition_standings}, ~{::section})}">
 <section>
-<h1 th:text="${management == true ? 'Management dashboard' : (resultOnly ? 'Published result' : 'Competition standings')}">Competition standings</h1>
-<p th:if="${snapshot == null}">No competition is available yet.</p>
+<h1 th:text="${management == true ? #messages.msg('ui.management_dashboard') : (resultOnly ? #messages.msg('ui.published_result') : #messages.msg('ui.competition_standings'))}">Competition standings</h1>
+<p class="empty-state" th:if="${snapshot == null}" th:text="#{ui.no_competition_is_available_yet}"></p>
 <div th:if="${snapshot != null}">
   <h2 th:text="${snapshot.competitionName}"></h2>
-  <p><span class="status" th:text="${snapshot.status}"></span> <span th:text="${snapshot.gameDate}"></span></p>
+  <p><span class="status" th:text="#{${'enum.competition.' + snapshot.status.name()}}"></span> <span th:text="${snapshot.gameDate}"></span></p>
   <div th:unless="${resultOnly}">
-    <h3>Current scores</h3>
+    <h3 th:text="#{ui.current_scores}"></h3>
     <div th:replace="~{fragments/layout :: scoreCards(${houses}, ${snapshot.currentScores})}"></div>
   </div>
   <div class="panel" th:if="${snapshot.publishedResult != null}">
-    <h3 th:text="|Official result · Revision ${snapshot.publishedResult.revision}|"></h3>
-    <p class="notice warning" th:if="${snapshot.status.name() == 'FINALIZING'}">This revision remains official while corrections are in progress.</p>
+    <h3 th:text="#{ui.official_revision(${snapshot.publishedResult.revision})}"></h3>
+    <p class="notice warning" th:if="${snapshot.status.name() == 'FINALIZING'}" th:text="#{ui.this_revision_remains_official_while_corrections_are}"></p>
     <div th:replace="~{fragments/layout :: outcome(${snapshot.publishedResult.outcome}, ${houses})}"></div>
   </div>
-  <p th:if="${snapshot.publishedResult == null}">Results have not been published yet.</p>
+  <p th:if="${snapshot.publishedResult == null}" th:text="#{ui.results_have_not_been_published_yet}"></p>
   <div sec:authorize="isAuthenticated()" th:unless="${mandatoryPasswordChange == true}" class="actions">
-    <a class="button" th:href="@{/admin/competitions/{id}(id=${snapshot.competitionId})}">Open competition management</a>
+    <a class="button" th:href="@{/admin/competitions/{id}(id=${snapshot.competitionId})}" th:text="#{ui.open_competition_management}"></a>
   </div>
 </div>
-<p sec:authorize="isAuthenticated()" th:unless="${mandatoryPasswordChange == true}"><a th:href="@{/admin/competitions}">Browse competitions</a></p>
+<p sec:authorize="isAuthenticated()" th:unless="${mandatoryPasswordChange == true}"><a th:href="@{/admin/competitions}" th:text="#{ui.browse_competitions}"></a></p>
 </section>
 </html>

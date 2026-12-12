@@ -101,7 +101,7 @@ class ActivityPages {
                   HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, planPage(actor, competitionId, model), () -> {
             var created = activities.create(actor.actorId(), competitionId, form.details().command(), form.houseIds(), form.professorIds());
-            return MvcForms.redirect(path(competitionId, created.activity().id()), flash, "Activity planned.");
+            return MvcForms.redirect(path(competitionId, created.activity().id()), flash, "success.activity_planned");
         });
     }
 
@@ -117,7 +117,7 @@ class ActivityPages {
                       HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, tiePage(actor, competitionId, model), () -> {
             var created = activities.createTieBreaker(actor.actorId(), competitionId, form.details().command(), form.professorIds());
-            return MvcForms.redirect(path(competitionId, created.activity().id()), flash, "Tie-breaker created for the tied leaders.");
+            return MvcForms.redirect(path(competitionId, created.activity().id()), flash, "success.tie_breaker_created_for_the_tied_leaders");
         });
     }
 
@@ -135,7 +135,7 @@ class ActivityPages {
                 HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, editor(competitionId, id, "edit", model), () -> {
             activities.update(actor.actorId(), competitionId, id, form.command());
-            return MvcForms.redirect(path(competitionId, id), flash, "Activity details updated.");
+            return MvcForms.redirect(path(competitionId, id), flash, "success.activity_details_updated");
         });
     }
 
@@ -152,7 +152,7 @@ class ActivityPages {
                         Model model, HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, participantsPage(competitionId, id, model), () -> {
             activities.assignHouses(actor.actorId(), competitionId, id, form.houseIds());
-            return MvcForms.redirect(path(competitionId, id), flash, "Participants updated.");
+            return MvcForms.redirect(path(competitionId, id), flash, "success.participants_updated");
         });
     }
 
@@ -169,7 +169,7 @@ class ActivityPages {
                       Model model, HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, professorPage(actor, competitionId, id, model), () -> {
             activities.assignProfessors(actor.actorId(), competitionId, id, form.selected());
-            return MvcForms.redirect(path(competitionId, id), flash, "Professor assignments updated.");
+            return MvcForms.redirect(path(competitionId, id), flash, "success.professor_assignments_updated");
         });
     }
 
@@ -177,14 +177,14 @@ class ActivityPages {
     String delete(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable long competitionId,
                   @PathVariable long id, RedirectAttributes flash) {
         activities.delete(actor.actorId(), competitionId, id);
-        return MvcForms.redirect("/admin/competitions/" + competitionId + "/activities", flash, "Activity deleted.");
+        return MvcForms.redirect("/admin/competitions/" + competitionId + "/activities", flash, "success.activity_deleted");
     }
 
     @PostMapping("/competitions/{competitionId}/activities/{id}/start")
     String start(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable long competitionId,
                  @PathVariable long id, RedirectAttributes flash) {
         activities.start(actor.actorId(), competitionId, id);
-        return MvcForms.redirect(path(competitionId, id), flash, "Activity started.");
+        return MvcForms.redirect(path(competitionId, id), flash, "success.activity_started");
     }
 
     @GetMapping("/competitions/{competitionId}/activities/{id}/results")
@@ -209,7 +209,7 @@ class ActivityPages {
             var results = form.scores().entrySet().stream()
                     .map(score -> new ActivityService.Result(score.getKey(), score.getValue())).toList();
             activities.submit(actor.actorId(), competitionId, id, results, form.comment());
-            return MvcForms.redirect(path(competitionId, id), flash, "All activity results recorded.");
+            return MvcForms.redirect(path(competitionId, id), flash, "success.all_activity_results_recorded");
         });
     }
 

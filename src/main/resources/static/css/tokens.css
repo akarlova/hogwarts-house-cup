@@ -1,0 +1,101 @@
+:root {
+  color-scheme: light;
+  --color-background: #f2ebdd;
+  --color-surface: #fcf8ef;
+  --color-surface-raised: #e7dbc5;
+  --color-border: #cbb58c;
+  --color-border-control: #897451;
+  --color-text: #30271d;
+  --color-text-secondary: #645745;
+  --color-text-muted: #80705b;
+  --color-gold: #aa8748;
+  --color-gold-soft: #e9d4a5;
+  --color-wood: #453326;
+  --color-silver: #b9c2cf;
+  --color-bronze: #8c6a43;
+
+  --color-link: #694b26;
+  --color-link-hover: #4e3218;
+  --color-action: var(--color-wood);
+  --color-action-hover: #59402c;
+  --color-action-pressed: #34241b;
+  --color-action-text: var(--color-surface);
+  --color-focus: #805519;
+  --color-success: #245137;
+  --surface-success: #e5eee0;
+  --color-warning: #6a4719;
+  --surface-warning: #f2e4c3;
+  --color-danger: #892f2b;
+  --surface-danger: #f7e4df;
+  --surface-danger-hover: #efd4cd;
+  --color-info: #32516a;
+  --surface-info: #e8edf0;
+
+  --font-admin: "Source Sans 3", "Segoe UI", Arial, system-ui, sans-serif;
+  --font-public-heading: Cinzel, Georgia, "Times New Roman", serif;
+  --font-decorative: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+  --font-size-small: .875rem;
+  --font-size-body: 1rem;
+  --font-size-score: 2rem;
+  --font-size-title: clamp(1.625rem, 2.8vw, 2rem);
+  --font-size-display-title: clamp(1.875rem, 3.4vw, 2.5rem);
+  --font-weight-normal: 400;
+  --font-weight-medium: 600;
+  --font-weight-bold: 700;
+  --line-height-body: 1.55;
+  --line-height-heading: 1.2;
+
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --radius-sm: .25rem;
+  --radius-md: .5rem;
+  --radius-lg: .75rem;
+  --radius-xl: 1rem;
+  --content-width: 74rem;
+  --editor-width: 42rem;
+  --shadow-surface: 0 .125rem .5rem #45332612;
+  --focus-width: .1875rem;
+  --focus-offset: .1875rem;
+  --transition-quick: 140ms;
+}
+
+/* Reserved for dedicated fullscreen display pages. */
+.ui-public.ui-cinematic {
+  color-scheme: dark;
+  --color-background: #0f1116;
+  --color-surface: #171a21;
+  --color-surface-raised: #1f2430;
+  --color-border: #746347;
+  --color-border-control: #8891a2;
+  --color-text: #f3efe3;
+  --color-text-secondary: #cfc7b5;
+  --color-text-muted: #b7ad9b;
+  --color-link: var(--color-gold-soft);
+  --color-link-hover: #fff0cc;
+  --color-action: var(--color-gold-soft);
+  --color-action-hover: #f6e4bd;
+  --color-action-pressed: #d5b982;
+  --color-action-text: var(--color-background);
+  --color-focus: #f5d991;
+  --color-success: #a9e4c2;
+  --surface-success: #182c25;
+  --color-warning: #f0ce83;
+  --surface-warning: #302619;
+  --color-danger: #ffaaa7;
+  --surface-danger: #351e24;
+  --surface-danger-hover: #49262e;
+  --color-info: #b5d6fa;
+  --surface-info: #1d2a3b;
+  --shadow-surface: 0 .125rem .5rem #0005;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --transition-quick: 0ms; }
+}

@@ -1,24 +1,24 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Activities', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.activities}, ~{::section})}">
 <section>
 <p><a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a></p>
-<h1>Activities</h1>
+<h1 th:text="#{ui.activities}"></h1>
 <div class="actions">
   <a class="button" sec:authorize="hasRole('HEADMASTER')" th:if="${competition.status.name() == 'CREATED'}"
-     th:href="@{/admin/manage/competitions/{id}/activities/new(id=${competition.id})}">Plan activity</a>
+     th:href="@{/admin/manage/competitions/{id}/activities/new(id=${competition.id})}" th:text="#{ui.plan_activity}"></a>
   <a class="button" th:if="${competition.status.name() == 'IN_PROGRESS'}"
-     th:href="@{/admin/competitions/{id}/activities/tie-breaker(id=${competition.id})}">Create tie-breaker</a>
+     th:href="@{/admin/competitions/{id}/activities/tie-breaker(id=${competition.id})}" th:text="#{ui.create_tie_breaker}"></a>
 </div>
-<p th:if="${activities.empty}">No activities have been planned.</p>
+<p class="empty-state" th:if="${activities.empty}" th:text="#{ui.no_activities_have_been_planned}"></p>
 <div class="table-wrap" th:unless="${activities.empty}">
 <table>
-  <thead><tr><th>Activity</th><th>Status</th><th>Maximum per house</th></tr></thead>
+  <thead><tr><th th:text="#{ui.activity}"></th><th th:text="#{ui.status}"></th><th th:text="#{ui.maximum_per_house}"></th></tr></thead>
   <tbody>
   <tr th:each="activity : ${activities}">
     <td><a th:href="@{/admin/competitions/{cid}/activities/{id}(cid=${competition.id},id=${activity.id})}"
-           th:text="${activity.name}"></a> <span th:if="${activity.tieBreaker}">Tie-breaker</span></td>
-    <td><span class="status" th:text="${activity.status}"></span></td><td th:text="${activity.maxPointsPerHouse}"></td>
+           th:text="${activity.name}"></a> <span th:if="${activity.tieBreaker}" th:text="#{ui.tie_breaker}"></span></td>
+    <td><span class="status" th:text="#{${'enum.activity.' + activity.status.name()}}"></span></td><td th:text="${activity.maxPointsPerHouse}"></td>
   </tr>
   </tbody>
 </table>

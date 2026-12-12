@@ -1,29 +1,29 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Edit settings', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.edit_settings}, ~{::section})}">
 <section>
-<h1>Edit competition settings</h1>
+<h1 th:text="#{ui.edit_competition_settings}"></h1>
 <form method="post" th:action="@{/admin/manage/competitions/{id}/settings/edit(id=${competitionId})}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
-  <label class="check"><input type="checkbox" th:field="*{soundEnabled}"> Enable sound</label>
-<label class="check"><input type="checkbox" th:field="*{ceremonyMusicEnabled}"> Enable ceremony music</label>
-<label>Gryffindor team label
+  <label class="check"><input type="checkbox" th:field="*{soundEnabled}"> <th:block th:text="#{ui.enable_sound}"></th:block></label>
+<label class="check"><input type="checkbox" th:field="*{ceremonyMusicEnabled}"> <th:block th:text="#{ui.enable_ceremony_music}"></th:block></label>
+<label><th:block th:text="#{ui.gryffindor_team_label}"></th:block>
   <input type="text" th:field="*{gryffindorTeamLabel}">
   <span class="field-error" th:errors="*{gryffindorTeamLabel}"></span>
 </label>
-<label>Slytherin team label
+<label><th:block th:text="#{ui.slytherin_team_label}"></th:block>
   <input type="text" th:field="*{slytherinTeamLabel}">
   <span class="field-error" th:errors="*{slytherinTeamLabel}"></span>
 </label>
-<label>Ravenclaw team label
+<label><th:block th:text="#{ui.ravenclaw_team_label}"></th:block>
   <input type="text" th:field="*{ravenclawTeamLabel}">
   <span class="field-error" th:errors="*{ravenclawTeamLabel}"></span>
 </label>
-<label>Hufflepuff team label
+<label><th:block th:text="#{ui.hufflepuff_team_label}"></th:block>
   <input type="text" th:field="*{hufflepuffTeamLabel}">
   <span class="field-error" th:errors="*{hufflepuffTeamLabel}"></span>
 </label>
-  <button type="submit">Save settings</button>
+  <button type="submit" th:text="#{ui.save_settings}"></button>
 </form>
 </section>
 </html>

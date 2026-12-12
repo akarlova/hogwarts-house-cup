@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Professor accounts', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.professor_accounts}, ~{::section})}">
 <section>
-<h1>User accounts</h1>
-<p th:if="${page.empty}">No accounts on this page.</p>
+<h1 th:text="#{ui.user_accounts}"></h1>
+<p class="empty-state" th:if="${page.empty}" th:text="#{ui.no_accounts_on_this_page}"></p>
 <div class="table-wrap" th:unless="${page.empty}">
 <table>
-  <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>House</th></tr></thead>
+  <thead><tr><th th:text="#{ui.username}"></th><th th:text="#{ui.role}"></th><th th:text="#{ui.status}"></th><th th:text="#{ui.house}"></th></tr></thead>
   <tbody>
     <tr th:each="account : ${page.content}">
       <td><a th:href="@{/admin/users/{id}(id=${account.id})}" th:text="${account.username}"></a></td>
-      <td th:text="${account.role}"></td>
-      <td><span class="status" th:text="${account.status}"></span></td>
-      <td th:text="${account.houseCode ?: 'None'}"></td>
+      <td th:text="#{${'enum.role.' + account.role.name()}}"></td>
+      <td><span class="status" th:text="#{${'enum.account.' + account.status.name()}}"></span></td>
+      <td th:text="${account.houseCode != null ? #messages.msg('house.' + account.houseCode.name()) : #messages.msg('ui.none')}"></td>
     </tr>
   </tbody>
 </table>

@@ -1,0 +1,92 @@
+{
+  "canvas": {
+    "width": 887,
+    "height": 1774
+  },
+  "coordinates": "normalized, origin top left; measured estimates from original artwork",
+  "interiorPolygon": [
+    [
+      0.213333,
+      0.292222
+    ],
+    [
+      0.24,
+      0.287778
+    ],
+    [
+      0.755556,
+      0.287778
+    ],
+    [
+      0.786667,
+      0.292222
+    ],
+    [
+      0.788889,
+      0.775556
+    ],
+    [
+      0.784444,
+      0.787778
+    ],
+    [
+      0.766667,
+      0.795556
+    ],
+    [
+      0.722222,
+      0.802222
+    ],
+    [
+      0.666667,
+      0.805556
+    ],
+    [
+      0.6,
+      0.807778
+    ],
+    [
+      0.5,
+      0.808889
+    ],
+    [
+      0.4,
+      0.807778
+    ],
+    [
+      0.333333,
+      0.805556
+    ],
+    [
+      0.277778,
+      0.802222
+    ],
+    [
+      0.233333,
+      0.795556
+    ],
+    [
+      0.217778,
+      0.787778
+    ],
+    [
+      0.213333,
+      0.775556
+    ]
+  ],
+  "physics": {
+    "leftWallX": 0.222222,
+    "rightWallX": 0.78,
+    "floorY": 0.8,
+    "floorRiseAtWall": 0.011,
+    "entryX": 0.5,
+    "entryY": 0.292222,
+    "note": "Entry begins just below the closed decorative lid. The projected contact curve is floorY - floorRiseAtWall * u^2, where u measures distance from the wall midpoint in units of half the wall span. Sample it between the two walls for a future collision boundary. The alpha mask clips rendering separately."
+  },
+  "layerOrder": [
+    "vessel-back.png",
+    "gem canvas masked by vessel-interior-mask.png",
+    "vessel-front.png",
+    "score plaque / house crest (separate assets)"
+  ]
+}

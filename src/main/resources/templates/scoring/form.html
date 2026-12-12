@@ -1,37 +1,37 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Scoring adjustment', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.scoring_adjustment}, ~{::section})}">
 <section>
-<h1>Scoring adjustment</h1>
+<h1 th:text="#{ui.scoring_adjustment}"></h1>
 <p th:text="${competition.name}"></p>
 <form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
   <input type="hidden" th:field="*{requestId}">
-<label>House
+<label><th:block th:text="#{ui.house}"></th:block>
   <select th:field="*{houseId}">
-    <option value="">Select a house</option>
+    <option value="" th:text="#{ui.select_a_house}"></option>
     <option th:each="house : ${houses}" th:value="${house.id}" th:text="${house.metadata.name}"></option>
   </select>
   <span class="field-error" th:errors="*{houseId}"></span>
 </label>
-<label>Adjustment
+<label><th:block th:text="#{ui.adjustment}"></th:block>
   <select th:field="*{type}">
-    <option value="">Select an adjustment</option>
-    <option value="BONUS">Bonus</option>
-    <option value="PENALTY">Penalty</option>
-    <option value="HEADMASTER_BONUS" sec:authorize="hasRole('HEADMASTER')">Headmaster bonus</option>
+    <option value="" th:text="#{ui.select_an_adjustment}"></option>
+    <option value="BONUS" th:text="#{ui.bonus}"></option>
+    <option value="PENALTY" th:text="#{ui.penalty}"></option>
+    <option value="HEADMASTER_BONUS" sec:authorize="hasRole('HEADMASTER')" th:text="#{ui.headmaster_bonus}"></option>
   </select>
   <span class="field-error" th:errors="*{type}"></span>
 </label>
-<label>Points
+<label><th:block th:text="#{ui.points}"></th:block>
   <input type="number" th:field="*{points}" min="1">
   <span class="field-error" th:errors="*{points}"></span>
 </label>
-<label>Reason
+<label><th:block th:text="#{ui.reason}"></th:block>
   <textarea th:field="*{reason}" rows="3"></textarea>
   <span class="field-error" th:errors="*{reason}"></span>
 </label>
-  <button type="submit">Record points</button>
+  <button type="submit" th:text="#{ui.record_points}"></button>
 </form>
 </section>
 </html>

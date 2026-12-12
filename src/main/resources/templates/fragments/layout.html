@@ -1,48 +1,56 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:fragment="page(title, content)">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="|${title} · Hogwarts House Cup|">Hogwarts House Cup</title>
+  <link rel="stylesheet" th:href="@{/css/tokens.css}">
+  <link rel="stylesheet" th:href="@{/css/houses.css}">
   <link rel="stylesheet" th:href="@{/css/house-cup.css}">
 </head>
-<body>
+<body th:classappend="${administrativeLanguage == true ? 'ui-admin' : 'ui-public'}">
 <header class="site-header">
   <div class="header-inner">
     <a class="brand" th:href="@{/}">Hogwarts House Cup</a>
-    <nav aria-label="Main navigation">
-      <a th:href="@{/houses}">Houses</a>
-      <a th:href="@{/display}">Standings</a>
-      <a th:href="@{/display/result}">Results</a>
+    <nav th:attr="aria-label=#{ui.main_navigation}">
+      <a th:href="@{/houses}" th:attr="aria-current=${navigationPath == '/houses' ? 'page' : null}" th:text="#{ui.houses}"></a>
+      <a th:href="@{/display}" th:attr="aria-current=${navigationPath == '/display' ? 'page' : null}" th:text="#{ui.standings}"></a>
+      <a th:href="@{/display/result}" th:attr="aria-current=${navigationPath == '/display/result' ? 'page' : null}" th:text="#{ui.results}"></a>
       <th:block sec:authorize="isAnonymous()">
-        <a th:href="@{/register}">Register</a>
-        <a th:href="@{/login}">Log in</a>
+        <a th:href="@{/register}" th:attr="aria-current=${navigationPath == '/register' ? 'page' : null}" th:text="#{ui.register}"></a>
+        <a th:href="@{/login}" th:attr="aria-current=${navigationPath == '/login' ? 'page' : null}" th:text="#{ui.log_in}"></a>
       </th:block>
       <th:block sec:authorize="isAuthenticated()">
         <th:block th:unless="${mandatoryPasswordChange == true}">
-          <a th:href="@{/admin}">Management</a>
-          <a th:href="@{/admin/competitions}">Competitions</a>
-          <a th:href="@{/profile}">Account</a>
+          <a th:href="@{/admin}" th:attr="aria-current=${navigationPath == '/admin' ? 'page' : null}" th:text="#{ui.management}"></a>
+          <a th:href="@{/admin/competitions}" th:attr="aria-current=${navigationPath == '/admin/competitions' ? 'page' : null}" th:text="#{ui.competitions}"></a>
+          <a th:href="@{/profile}" th:attr="aria-current=${navigationPath == '/profile' ? 'page' : null}" th:text="#{ui.account}"></a>
         </th:block>
-        <a th:if="${mandatoryPasswordChange == true}" th:href="@{/profile/password}">Change password</a>
-        <form method="post" th:action="@{/logout}" class="inline"><button type="submit">Log out</button></form>
+        <a th:if="${mandatoryPasswordChange == true}" th:href="@{/profile/password}" th:attr="aria-current=${navigationPath == '/profile/password' ? 'page' : null}" th:text="#{ui.change_password}"></a>
+        <form method="post" th:action="@{/logout}" class="inline"><button type="submit" th:text="#{ui.log_out}"></button></form>
       </th:block>
       <th:block sec:authorize="hasRole('HEADMASTER')" th:unless="${mandatoryPasswordChange == true}">
-        <a th:href="@{/admin/users}">Users</a>
-        <a th:href="@{/admin/houses}">Manage houses</a>
+        <a th:href="@{/admin/users}" th:attr="aria-current=${navigationPath == '/admin/users' ? 'page' : null}" th:text="#{ui.users}"></a>
+        <a th:href="@{/admin/houses}" th:attr="aria-current=${navigationPath == '/admin/houses' ? 'page' : null}" th:text="#{ui.manage_houses}"></a>
       </th:block>
+      <span class="language-switch" th:if="${administrativeLanguage == true}"
+            th:attr="aria-label=#{ui.interface_language}">
+        <a th:href="${englishLanguageLink}" lang="en" th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">EN</a>
+        <span aria-hidden="true">|</span>
+        <a th:href="${russianLanguageLink}" lang="ru" th:attr="aria-current=${#locale.language == 'ru' ? 'true' : null}">RU</a>
+      </span>
     </nav>
   </div>
 </header>
 <main id="main">
-  <p class="notice success" role="status" th:if="${success}" th:text="${success}"></p>
+  <p class="notice success" role="status" th:if="${success}" th:text="#{${success}}"></p>
   <th:block th:replace="${content}"></th:block>
 </main>
 </body>
 </html>
 <div th:fragment="errors" class="notice danger" role="alert" th:if="${#fields.hasAnyErrors()}">
-  <p>Check the highlighted fields and try again.</p>
+  <p th:text="#{ui.check_the_highlighted_fields_and_try_again}"></p>
   <ul>
     <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
   </ul>
@@ -50,28 +58,28 @@
 <div th:fragment="pagination" class="pagination">
   <form method="get" th:action="@{${listPath}}" class="inline">
     <input th:if="${houseId != null}" type="hidden" name="houseId" th:value="${houseId}">
-    <label>Sort by
+    <label><th:block th:text="#{ui.sort_by}"></th:block>
       <select name="sort">
         <option th:each="field : ${sortFields}" th:value="${field}" th:text="#{${'sort.' + field}}" th:selected="${field == sort}"></option>
       </select>
     </label>
-    <button type="submit">Apply</button>
+    <button type="submit" th:text="#{ui.apply}"></button>
   </form>
-  <span th:if="${page.totalPages > 0}" th:text="|Page ${page.number + 1} of ${page.totalPages}|"></span>
-  <a th:if="${page.hasPrevious()}" th:href="@{${listPath}(page=${page.number - 1},sort=${sort},houseId=${houseId})}">Previous</a>
-  <a th:if="${page.hasNext()}" th:href="@{${listPath}(page=${page.number + 1},sort=${sort},houseId=${houseId})}">Next</a>
+  <span th:if="${page.totalPages > 0}" th:text="#{ui.pagination_summary(${#numbers.formatInteger(page.number + 1, 1)}, ${page.totalPages})}"></span>
+  <a th:if="${page.hasPrevious()}" th:href="@{${listPath}(page=${page.number - 1},sort=${sort},houseId=${houseId})}" th:text="#{ui.previous}"></a>
+  <a th:if="${page.hasNext()}" th:href="@{${listPath}(page=${page.number + 1},sort=${sort},houseId=${houseId})}" th:text="#{ui.next}"></a>
 </div>
 <div th:fragment="scoreCards(houses, scores)" class="cards">
-  <article class="score-card" th:each="house : ${houses}" th:style="|--house-color: ${house.metadata.primaryColor}|">
+  <article class="score-card" th:each="house : ${houses}" th:attr="data-house=${house.code.name()}" th:style="|--house-color: ${house.metadata.primaryColor}|">
     <h3 th:text="${house.metadata.name}"></h3>
     <p class="score" th:text="${scores.get(house.code)}">0</p>
   </article>
 </div>
 <div th:fragment="outcome(outcome, houses)">
   <h3 th:switch="${outcome.type.name()}">
-    <span th:case="'SINGLE_WINNER'">House Cup winner</span>
-    <span th:case="'SHARED_WIN'">Shared victory</span>
-    <span th:case="'ALL_HOUSES_WIN'">All four houses win</span>
+    <span th:case="'SINGLE_WINNER'" th:text="#{ui.house_cup_winner}"></span>
+    <span th:case="'SHARED_WIN'" th:text="#{ui.shared_victory}"></span>
+    <span th:case="'ALL_HOUSES_WIN'" th:text="#{ui.all_four_houses_win}"></span>
   </h3>
   <ul class="winners">
     <li th:each="house : ${houses}" th:if="${outcome.winners.contains(house.code)}" th:text="${house.metadata.name}"></li>

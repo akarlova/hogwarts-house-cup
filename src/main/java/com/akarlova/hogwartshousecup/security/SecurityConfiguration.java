@@ -48,6 +48,7 @@ class SecurityConfiguration {
     private static final RequestMatcher PUBLIC_PAGES = new OrRequestMatcher(
             PATHS.matcher(GET, "/"), PATHS.matcher(GET, "/houses"), PATHS.matcher(GET, "/houses/{id}"),
             PATHS.matcher(GET, "/display"), PATHS.matcher(GET, "/display/result"),
+            PATHS.matcher(GET, "/display/preview"),
             PATHS.matcher(GET, "/css/**"), PATHS.matcher(GET, "/js/**"), PATHS.matcher(GET, "/images/**"),
             PATHS.matcher(GET, "/fonts/**"), PATHS.matcher(GET, "/vendor/**"), PATHS.matcher(GET, "/sounds/**"),
             PATHS.matcher(GET, "/audio/**"), PATHS.matcher(GET, "/favicon.ico"), PATHS.matcher(GET, "/login"));

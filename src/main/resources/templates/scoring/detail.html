@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Point transaction', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.point_transaction}, ~{::section})}">
 <section>
-<p><a th:href="@{/admin/competitions/{id}/points(id=${competition.id})}">Scoring history</a></p>
-<h1 th:text="|Point transaction #${point.id}|"></h1>
+<p><a th:href="@{/admin/competitions/{id}/points(id=${competition.id})}" th:text="#{ui.scoring_history}"></a></p>
+<h1 th:text="#{ui.point_number(${point.id})}"></h1>
 <dl class="details">
-  <dt>House</dt><dd th:text="${point.houseCode}"></dd>
-  <dt>Type</dt><dd th:text="${point.type}"></dd>
-  <dt>Points</dt><dd th:text="${point.deltaPoints}"></dd>
-  <dt>Activity</dt><dd th:text="${point.activityName ?: 'None'}"></dd>
-  <dt>Comment</dt><dd th:text="${point.comment ?: 'None'}"></dd>
-  <dt>Recorded by</dt><dd th:text="${point.authorUsername}"></dd>
-  <dt>Recorded at</dt><dd th:text="${point.createdAt}"></dd>
-  <dt>Last edited by</dt><dd th:text="${point.updatedByUsername ?: 'None'}"></dd>
+  <dt th:text="#{ui.house}"></dt><dd th:text="#{${'house.' + point.houseCode.name()}}"></dd>
+  <dt th:text="#{ui.type}"></dt><dd th:text="#{${'enum.points.' + point.type.name()}}"></dd>
+  <dt th:text="#{ui.points}"></dt><dd th:text="${point.deltaPoints}"></dd>
+  <dt th:text="#{ui.activity}"></dt><dd th:text="${point.activityName ?: #messages.msg('ui.none')}"></dd>
+  <dt th:text="#{ui.comment}"></dt><dd th:text="${point.comment ?: #messages.msg('ui.none')}"></dd>
+  <dt th:text="#{ui.recorded_by}"></dt><dd th:text="${point.authorUsername}"></dd>
+  <dt th:text="#{ui.recorded_at}"></dt><dd th:text="${point.createdAt}"></dd>
+  <dt th:text="#{ui.last_edited_by}"></dt><dd th:text="${point.updatedByUsername ?: #messages.msg('ui.none')}"></dd>
 </dl>
 <div class="actions" sec:authorize="hasRole('HEADMASTER')"
      th:if="${competition.status.name() == 'IN_PROGRESS' or competition.status.name() == 'FINALIZING'}">
-  <a th:href="@{/admin/manage/competitions/{cid}/points/{id}/correct(cid=${competition.id},id=${point.id})}">Correct points</a>
-  <a th:href="@{/admin/manage/competitions/{cid}/points/{id}/cancel(cid=${competition.id},id=${point.id})}">Cancel operation</a>
+  <a th:href="@{/admin/manage/competitions/{cid}/points/{id}/correct(cid=${competition.id},id=${point.id})}" th:text="#{ui.correct_points}"></a>
+  <a th:href="@{/admin/manage/competitions/{cid}/points/{id}/cancel(cid=${competition.id},id=${point.id})}" th:text="#{ui.cancel_operation}"></a>
 </div>
 </section>
 </html>

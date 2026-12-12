@@ -1,0 +1,27 @@
+[data-house="GRYFFINDOR"] {
+  --house-theme-primary: #7a1f1f;
+  --house-theme-accent: #c9a34a;
+  --house-theme-ink: var(--house-theme-primary);
+  --house-gemstone: ruby;
+}
+
+[data-house="HUFFLEPUFF"] {
+  --house-theme-primary: #1a1a1a;
+  --house-theme-accent: #d2a72c;
+  --house-theme-ink: #695014;
+  --house-gemstone: topaz;
+}
+
+[data-house="RAVENCLAW"] {
+  --house-theme-primary: #234a7d;
+  --house-theme-accent: #b28b5e;
+  --house-theme-ink: var(--house-theme-primary);
+  --house-gemstone: sapphire;
+}
+
+[data-house="SLYTHERIN"] {
+  --house-theme-primary: #101d19;
+  --house-theme-accent: #b9c2cf;
+  --house-theme-ink: #245445;
+  --house-gemstone: emerald;
+}

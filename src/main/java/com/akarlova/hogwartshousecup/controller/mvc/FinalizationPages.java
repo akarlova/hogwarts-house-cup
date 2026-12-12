@@ -65,7 +65,7 @@ class FinalizationPages {
                   @RequestParam(defaultValue = "false") boolean acknowledgeUnfinished,
                   RedirectAttributes flash) {
         finalization.finishScoring(actor.actorId(), competitionId, acknowledgeUnfinished);
-        return MvcForms.redirect(ceremonyPath(competitionId), flash, "Scoring finished. Review the outcome before publication.");
+        return MvcForms.redirect(ceremonyPath(competitionId), flash, "success.scoring_finished_review_the_outcome_before_publication");
     }
 
     @GetMapping("/ceremony/{competitionId}/equalize")
@@ -82,7 +82,7 @@ class FinalizationPages {
         var preview = finalization.previewEqualization(actor.actorId(), competitionId);
         return MvcForms.save(errors, response, equalizationPage(preview, model), () -> {
             finalization.equalize(actor.actorId(), competitionId, form.previewSequence(), form.reason());
-            return MvcForms.redirect(ceremonyPath(competitionId), flash, "Equalization confirmed.");
+            return MvcForms.redirect(ceremonyPath(competitionId), flash, "success.equalization_confirmed");
         });
     }
 
@@ -100,7 +100,7 @@ class FinalizationPages {
         var preview = finalization.previewResult(actor.actorId(), competitionId);
         return MvcForms.save(errors, response, revealPage(preview, model), () -> {
             var revision = finalization.reveal(actor.actorId(), competitionId, form.previewSequence());
-            return MvcForms.redirect(resultsPath(competitionId) + "/" + revision.revision(), flash, "Results published.");
+            return MvcForms.redirect(resultsPath(competitionId) + "/" + revision.revision(), flash, "success.results_published");
         });
     }
 
@@ -118,7 +118,7 @@ class FinalizationPages {
         model.addAttribute("competitionId", competitionId);
         return MvcForms.save(errors, response, "finalization/reopen", () -> {
             finalization.reopen(actor.actorId(), competitionId, form.reason());
-            return MvcForms.redirect(ceremonyPath(competitionId), flash, "Competition reopened. The last published revision remains official.");
+            return MvcForms.redirect(ceremonyPath(competitionId), flash, "success.competition_reopened_the_last_published_revision_remains_official");
         });
     }
 

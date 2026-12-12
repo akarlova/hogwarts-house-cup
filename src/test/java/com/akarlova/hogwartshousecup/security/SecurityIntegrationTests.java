@@ -357,6 +357,9 @@ class SecurityIntegrationTests {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(html("Hogwarts House Cup"));
         mvc.perform(get("/houses")).andExpect(status().isOk()).andExpect(html("Gryffindor"));
         mvc.perform(get("/display")).andExpect(status().isOk()).andExpect(html("No competition is available"));
+        mvc.perform(get("/display/preview")).andExpect(status().isOk())
+                .andExpect(html("Static preview")).andExpect(html("/js/display-preview.js"))
+                .andExpect(noHtml("<nav")).andExpect(noHtml("language-switch"));
         mvc.perform(get("/admin")).andExpect(redirectedUrl("/login"));
         remember(mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(html("name=\"_csrf\"")).andReturn());
 
@@ -534,7 +537,7 @@ class SecurityIntegrationTests {
                         .param("points", "3").param("reason", "Quiz penalty").param("requestId", requestId), professor, 302);
             }
             mvc.perform(get("/display")).andExpect(status().isOk()).andExpect(html(">-3<"));
-            mvc.perform(get(details + "/points").cookie(professor.session())).andExpect(status().isOk()).andExpect(html("PENALTY"));
+            mvc.perform(get(details + "/points").cookie(professor.session())).andExpect(status().isOk()).andExpect(html("Penalty"));
 
             String ceremony = "/admin/ceremony/" + competition;
             api(post(ceremony + "/finish"), professor, 403);
@@ -546,7 +549,7 @@ class SecurityIntegrationTests {
                     .andExpect(status().isOk()).andExpect(html("Equalization preview")).andReturn();
             String equalizationSequence = hiddenValue(equalization, "previewSequence");
             mvc.perform(get(edit + "/audit").cookie(admin.session())).andExpect(status().isOk())
-                    .andExpect(html("STANDALONE_SCORE_ACCEPTED"));
+                    .andExpect(html("Standalone adjustment recorded"));
             String oldPreview = hiddenValue(mvc.perform(get(ceremony + "/reveal").cookie(admin.session()))
                     .andExpect(status().isOk()).andExpect(html("This outcome is private")).andReturn(), "previewSequence");
             api(post(pointForm).param("houseId", Long.toString(house)).param("type", "HEADMASTER_BONUS")
@@ -562,6 +565,12 @@ class SecurityIntegrationTests {
                     .andExpect(status().isOk()).andReturn(), "previewSequence");
             api(post(ceremony + "/reveal").param("previewSequence", currentPreview), admin, 302);
             mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(html("House Cup winner"));
+            Cookie russian = new Cookie("HOUSE_CUP_LANGUAGE", "ru");
+            mvc.perform(get("/display/result").cookie(admin.session(), russian).param("lang", "ru"))
+                    .andExpect(status().isOk()).andExpect(html("House Cup winner")).andExpect(noHtml("language-switch"));
+            mvc.perform(get(details + "/results/1").cookie(professor.session(), russian))
+                    .andExpect(status().isOk()).andExpect(html("Победитель Кубка факультетов"))
+                    .andExpect(html("Winter Quiz Cup")).andExpect(html("Gryffindor"));
             mvc.perform(get(details + "/results/1").cookie(professor.session()))
                     .andExpect(status().isOk()).andExpect(html("Revision 1"));
             api(post(ceremony + "/reopen").param("reason", "Review a correction"), admin, 302);
@@ -598,6 +607,71 @@ class SecurityIntegrationTests {
         metadata.set("metadata.description", "Updated description");
         api(post("/admin/houses/{id}/edit", restored).params(metadata), admin, 302);
         mvc.perform(get(detail)).andExpect(status().isOk()).andExpect(html("Updated description"));
+    }
+
+
+
+    @Test
+    void mvcLanguagePersistsForAdministrativePagesAndIsIsolatedFromPublicRoutes() throws Exception {
+        String languageCookie = "HOUSE_CUP_LANGUAGE";
+        Browser visitor = csrf(null);
+        mvc.perform(get("/login").cookie(visitor.session()).locale(java.util.Locale.forLanguageTag("ru")))
+                .andExpect(status().isOk()).andExpect(html("Log in")).andExpect(html("lang=\"en\""));
+        MvcResult russian = mvc.perform(get("/login").param("lang", "ru").cookie(visitor.session()))
+                .andExpect(status().isOk()).andExpect(html("Войти")).andExpect(html("lang=\"ru\""))
+                .andExpect(noHtml("??ui.")).andReturn();
+        Cookie preference = russian.getResponse().getCookie(languageCookie);
+        assertNotNull(preference);
+
+        mvc.perform(get("/register").cookie(visitor.session(), preference)).andExpect(status().isOk())
+                .andExpect(html("Зарегистрироваться как профессор"));
+        long usersBefore = repository.count();
+        mvc.perform(post("/register").cookie(visitor.session(), preference).header(visitor.header(), visitor.token())
+                        .param("lang", "en").param("username", ""))
+                .andExpect(status().isBadRequest()).andExpect(html("Проверьте выделенные поля"))
+                .andExpect(html("не должно быть пустым"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie().doesNotExist(languageCookie));
+        assertEquals(usersBefore, repository.count());
+        mvc.perform(get("/register").param("lang", "de").cookie(visitor.session(), preference))
+                .andExpect(status().isOk()).andExpect(html("Зарегистрироваться как профессор"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie().doesNotExist(languageCookie));
+
+        for (String path : java.util.List.of("/", "/display", "/display/preview", "/display/result", "/houses")) {
+            mvc.perform(get(path).param("lang", "ru").locale(java.util.Locale.forLanguageTag("ru"))
+                            .cookie(visitor.session(), preference))
+                    .andExpect(status().isOk()).andExpect(html("lang=\"en\"")).andExpect(noHtml("language-switch"))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie().doesNotExist(languageCookie));
+        }
+        long house = jdbc.queryForObject("SELECT id FROM houses WHERE code = 'GRYFFINDOR'", Long.class);
+        mvc.perform(get("/houses/{id}", house).cookie(visitor.session(), preference).param("lang", "ru"))
+                .andExpect(status().isOk()).andExpect(html("Published games")).andExpect(html("Gryffindor"));
+        mvc.perform(get("/login").cookie(visitor.session(), preference)).andExpect(status().isOk()).andExpect(html("Войти"));
+
+        users.initializeHeadmaster(HEADMASTER, INITIAL, true);
+        long actor = repository.findByUsername(HEADMASTER).orElseThrow().getId();
+        users.changePassword(actor, new UserService.PasswordChange(INITIAL, UPDATED, UPDATED));
+        Browser admin = login(HEADMASTER, UPDATED, true);
+        mvc.perform(get("/admin").cookie(admin.session(), preference)).andExpect(status().isOk())
+                .andExpect(html("Панель управления")).andExpect(html("language-switch"));
+        mvc.perform(get("/admin/competitions/9223372036854775807").cookie(admin.session(), preference))
+                .andExpect(status().isNotFound()).andExpect(html("Соревнование не найдено"));
+        mvc.perform(get("/api/competitions/9223372036854775807").cookie(admin.session(), preference).param("lang", "ru"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value("Competition not found"));
+        long competitions = jdbc.queryForObject("SELECT count(*) FROM competitions", Long.class);
+        Cookie english = mvc.perform(get("/admin/manage/competitions/new").param("lang", "en")
+                        .cookie(admin.session(), preference))
+                .andExpect(status().isOk()).andExpect(html("Create competition")).andReturn().getResponse().getCookie(languageCookie);
+        assertNotNull(english);
+        assertEquals(competitions, jdbc.queryForObject("SELECT count(*) FROM competitions", Long.class));
+        mvc.perform(get("/admin/competitions").param("sort", "gameDate").param("page", "0").cookie(admin.session(), english))
+                .andExpect(status().isOk()).andExpect(html("Newest first")).andExpect(html("lang=\"en\""))
+                .andExpect(html("?lang=ru&amp;page=0&amp;sort=gameDate"));
+        mvc.perform(get("/register").cookie(visitor.session(), english)).andExpect(status().isOk())
+                .andExpect(html("Register as a professor"));
+        mvc.perform(post("/logout").cookie(admin.session(), preference).header(admin.header(), admin.token()))
+                .andExpect(redirectedUrl("/login?logout"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie().doesNotExist(languageCookie));
+        mvc.perform(get("/login?logout").cookie(preference)).andExpect(status().isOk()).andExpect(html("Вы вышли из системы."));
     }
 
 

@@ -90,7 +90,7 @@ class ScoringPages {
             long signedPoints = form.type() == AdjustmentType.PENALTY ? -form.points() : form.points();
             var result = scoring.recordStandalone(actor.actorId(), competitionId, new ScoringService.StandaloneRequest(
                     form.houseId(), PointTransactionType.valueOf(form.type().name()), signedPoints, form.reason(), form.requestId()));
-            String message = result.replayed() ? "This scoring request was already recorded." : "Points recorded.";
+            String message = result.replayed() ? "success.this_scoring_request_was_already_recorded" : "success.points_recorded";
             return MvcForms.redirect(path(competitionId), flash, message);
         });
     }
@@ -110,7 +110,7 @@ class ScoringPages {
         var point = scoring.read(actor.actorId(), competitionId, id);
         return MvcForms.save(errors, response, modification(model, point, "correct"), () -> {
             scoring.correct(actor.actorId(), competitionId, id, form.signedPoints(), form.reason());
-            return MvcForms.redirect(path(competitionId) + "/" + id, flash, "Points corrected. The audit entry was recorded.");
+            return MvcForms.redirect(path(competitionId) + "/" + id, flash, "success.points_corrected_the_audit_entry_was_recorded");
         });
     }
 
@@ -128,7 +128,7 @@ class ScoringPages {
         var point = scoring.read(actor.actorId(), competitionId, id);
         return MvcForms.save(errors, response, modification(model, point, "cancel"), () -> {
             scoring.cancel(actor.actorId(), competitionId, id, form.reason());
-            return MvcForms.redirect(path(competitionId), flash, "Operation canceled. The audit entry was retained.");
+            return MvcForms.redirect(path(competitionId), flash, "success.operation_canceled_the_audit_entry_was_retained");
         });
     }
 

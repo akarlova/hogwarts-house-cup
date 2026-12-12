@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Activity results', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.activity_results}, ~{::section})}">
 <section>
-<h1 th:text="|Results · ${entry.activity.name}|"></h1>
-<p th:text="|Enter one score for each participant, from 0 to ${entry.activity.maxPointsPerHouse}. The results are saved together.|"></p>
+<h1 th:text="#{ui.activity_result_title(${entry.activity.name})}"></h1>
+<p th:text="#{ui.activity_score_instructions(${entry.activity.maxPointsPerHouse})}"></p>
 <form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
   <label th:each="house : ${participants}">
@@ -11,11 +11,11 @@
   <input type="number" th:field="*{scores[__${house.id}__]}" min="0" th:max="${entry.activity.maxPointsPerHouse}">
   <span class="field-error" th:errors="*{scores[__${house.id}__]}"></span>
 </label>
-<label>Comment (optional)
+<label><th:block th:text="#{ui.comment_optional}"></th:block>
   <textarea th:field="*{comment}" rows="3"></textarea>
   <span class="field-error" th:errors="*{comment}"></span>
 </label>
-  <button type="submit">Submit all results</button>
+  <button type="submit" th:text="#{ui.submit_all_results}"></button>
 </form>
 </section>
 </html>

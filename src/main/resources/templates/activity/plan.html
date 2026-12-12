@@ -1,25 +1,25 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Plan activity', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.plan_activity}, ~{::section})}">
 <section>
-<h1 th:text="${planned ? 'Plan ordinary activity' : 'Create a tie-breaker'}"></h1>
-<p th:unless="${planned}">The tied leaders are selected from current scores when the activity is saved.</p>
+<h1 th:text="${planned ? #messages.msg('ui.plan_ordinary_activity') : #messages.msg('ui.create_a_tie_breaker')}"></h1>
+<p th:unless="${planned}" th:text="#{ui.the_tied_leaders_are_selected_from_current}"></p>
 <form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
-  <label>Activity name
+  <label><th:block th:text="#{ui.activity_name}"></th:block>
   <input type="text" th:field="*{details.name}">
   <span class="field-error" th:errors="*{details.name}"></span>
 </label>
-<label>Description
+<label><th:block th:text="#{ui.description}"></th:block>
   <textarea th:field="*{details.description}" rows="3"></textarea>
   <span class="field-error" th:errors="*{details.description}"></span>
 </label>
-<label>Maximum points per house
+<label><th:block th:text="#{ui.maximum_points_per_house}"></th:block>
   <input type="number" th:field="*{details.maxPointsPerHouse}" min="1">
   <span class="field-error" th:errors="*{details.maxPointsPerHouse}"></span>
 </label>
 <div th:if="${planned}"><fieldset>
-  <legend>Participating houses</legend>
+  <legend th:text="#{ui.participating_houses}"></legend>
   <label class="check" th:each="house : ${houses}">
     <input type="checkbox" th:field="*{houseIds}" th:value="${house.id}">
     <span th:text="${house.metadata.name}"></span>
@@ -27,15 +27,15 @@
   <p class="field-error" th:errors="*{houseIds}"></p>
 </fieldset></div>
 <fieldset th:if="${professors != null}">
-  <legend>Responsible professors</legend>
-  <p th:if="${professors.empty}">No approved professors are available.</p>
+  <legend th:text="#{ui.responsible_professors}"></legend>
+  <p th:if="${professors.empty}" th:text="#{ui.no_approved_professors_are_available}"></p>
   <label class="check" th:each="professor : ${professors}">
     <input type="checkbox" th:field="*{professorIds}" th:value="${professor.id}">
     <span th:text="${professor.username}"></span>
   </label>
   <p class="field-error" th:errors="*{professorIds}"></p>
 </fieldset>
-  <button type="submit">Create activity</button>
+  <button type="submit" th:text="#{ui.create_activity}"></button>
 </form>
 </section>
 </html>

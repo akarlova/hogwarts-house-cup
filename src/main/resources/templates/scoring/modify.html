@@ -1,21 +1,21 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Modify points', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.modify_points}, ~{::section})}">
 <section>
-<h1 th:text="${correcting ? 'Correct points' : 'Cancel point transaction'}"></h1>
-<p th:text="|Operation #${point.id} · ${point.houseCode} · ${point.deltaPoints} points|"></p>
-<p class="notice warning" th:unless="${correcting}">Cancellation changes the current score and retains the audit history.</p>
+<h1 th:text="${correcting ? #messages.msg('ui.correct_points') : #messages.msg('ui.cancel_point_transaction')}"></h1>
+<p th:text="#{ui.operation_summary(${point.id}, ${#messages.msg('house.' + point.houseCode.name())}, ${point.deltaPoints})}"></p>
+<p class="notice warning" th:unless="${correcting}" th:text="#{ui.cancellation_changes_the_current_score_and_retains}"></p>
 <form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
-  <div th:if="${correcting}"><label>Corrected signed points
+  <div th:if="${correcting}"><label><th:block th:text="#{ui.corrected_signed_points}"></th:block>
   <input type="number" th:field="*{signedPoints}">
   <span class="field-error" th:errors="*{signedPoints}"></span>
 </label></div>
-<label>Reason
+<label><th:block th:text="#{ui.reason}"></th:block>
   <textarea th:field="*{reason}" rows="3"></textarea>
   <span class="field-error" th:errors="*{reason}"></span>
 </label>
-  <button type="submit">Confirm</button>
+  <button type="submit" th:classappend="${!correcting ? 'button-danger' : ''}" th:text="#{ui.confirm}"></button>
 </form>
 </section>
 </html>

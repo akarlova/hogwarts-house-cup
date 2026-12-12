@@ -94,7 +94,7 @@ class CompetitionPages {
                   BindingResult errors, Model model, HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, editor(null, model), () -> {
             var competition = competitions.create(actor.actorId(), form.command());
-            return MvcForms.redirect("/admin/competitions/" + competition.id(), flash, "Competition created with default settings.");
+            return MvcForms.redirect("/admin/competitions/" + competition.id(), flash, "success.competition_created_with_default_settings");
         });
     }
 
@@ -111,7 +111,7 @@ class CompetitionPages {
                   Model model, HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, editor(competitionId, model), () -> {
             competitions.update(actor.actorId(), competitionId, form.command());
-            return MvcForms.redirect("/admin/competitions/" + competitionId, flash, "Competition updated.");
+            return MvcForms.redirect("/admin/competitions/" + competitionId, flash, "success.competition_updated");
         });
     }
 
@@ -119,14 +119,14 @@ class CompetitionPages {
     String delete(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable long competitionId,
                   RedirectAttributes flash) {
         competitions.delete(actor.actorId(), competitionId);
-        return MvcForms.redirect("/admin/competitions", flash, "Draft competition and its settings deleted.");
+        return MvcForms.redirect("/admin/competitions", flash, "success.draft_competition_and_its_settings_deleted");
     }
 
     @PostMapping("/manage/competitions/{competitionId}/start")
     String start(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable long competitionId,
                  RedirectAttributes flash) {
         competitions.start(actor.actorId(), competitionId);
-        return MvcForms.redirect("/admin/competitions/" + competitionId, flash, "Competition started.");
+        return MvcForms.redirect("/admin/competitions/" + competitionId, flash, "success.competition_started");
     }
 
     @GetMapping("/manage/competitions/{competitionId}/settings")
@@ -151,7 +151,7 @@ class CompetitionPages {
                           Model model, HttpServletResponse response, RedirectAttributes flash) {
         return MvcForms.save(errors, response, settingsForm(competitionId, model), () -> {
             competitions.updateSettings(actor.actorId(), competitionId, form.command());
-            return MvcForms.redirect("/admin/manage/competitions/" + competitionId + "/settings", flash, "Competition settings updated.");
+            return MvcForms.redirect("/admin/manage/competitions/" + competitionId + "/settings", flash, "success.competition_settings_updated");
         });
     }
 

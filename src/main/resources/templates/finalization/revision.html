@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Published revision', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.published_revision}, ~{::section})}">
 <section>
-<p><a th:href="@{/admin/competitions/{id}/results(id=${competition.id})}">Published revisions</a></p>
-<h1 th:text="|${competition.name} · Revision ${revision.revision}|"></h1>
-<p th:text="|Published at ${revision.publishedAt}|"></p>
+<p><a th:href="@{/admin/competitions/{id}/results(id=${competition.id})}" th:text="#{ui.published_revisions}"></a></p>
+<h1 th:text="#{ui.competition_revision(${competition.name}, ${revision.revision})}"></h1>
+<p th:text="#{ui.publication_timestamp(${revision.publishedAt})}"></p>
 <div th:replace="~{fragments/layout :: outcome(${revision.outcome}, ${houses})}"></div>
 </section>
 </html>

@@ -1,4 +1,6 @@
 spring:
+  messages:
+    fallback-to-system-locale: false
   application:
     name: hogwarts-house-cup
   profiles:

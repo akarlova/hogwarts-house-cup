@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Edit activity', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.edit_activity}, ~{::section})}">
 <section>
-<h1>Edit activity</h1>
+<h1 th:text="#{ui.edit_activity}"></h1>
 <form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
-  <label>Activity name
+  <label><th:block th:text="#{ui.activity_name}"></th:block>
   <input type="text" th:field="*{name}">
   <span class="field-error" th:errors="*{name}"></span>
 </label>
-<label>Description
+<label><th:block th:text="#{ui.description}"></th:block>
   <textarea th:field="*{description}" rows="3"></textarea>
   <span class="field-error" th:errors="*{description}"></span>
 </label>
-<label>Maximum points per house
+<label><th:block th:text="#{ui.maximum_points_per_house}"></th:block>
   <input type="number" th:field="*{maxPointsPerHouse}" min="1">
   <span class="field-error" th:errors="*{maxPointsPerHouse}"></span>
 </label>
-  <button type="submit">Save</button>
+  <button type="submit" th:text="#{ui.save}"></button>
 </form>
 </section>
 </html>

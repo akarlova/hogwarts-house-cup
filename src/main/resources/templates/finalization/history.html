@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Published revisions', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.published_revisions}, ~{::section})}">
 <section>
 <p><a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a></p>
-<h1>Published revisions</h1>
-<p th:if="${revisions.empty}">No published revisions on this page.</p>
+<h1 th:text="#{ui.published_revisions}"></h1>
+<p class="empty-state" th:if="${revisions.empty}" th:text="#{ui.no_published_revisions_on_this_page}"></p>
 <ul>
   <li th:each="revision : ${revisions}">
     <a th:href="@{/admin/competitions/{id}/results/{revision}(id=${competition.id},revision=${revision.revision})}"
-       th:text="|Revision ${revision.revision} · ${revision.publishedAt}|"></a>
+       th:text="#{ui.revision_with_time(${revision.revision}, ${revision.publishedAt})}"></a>
   </li>
 </ul>
-<a th:if="${next != null}" th:href="@{/admin/competitions/{id}/results(id=${competition.id},before=${next})}">Older revisions</a>
+<a th:if="${next != null}" th:href="@{/admin/competitions/{id}/results(id=${competition.id},before=${next})}" th:text="#{ui.older_revisions}"></a>
 </section>
 </html>

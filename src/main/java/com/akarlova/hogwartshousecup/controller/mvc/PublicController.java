@@ -48,6 +48,11 @@ class PublicController {
         return display(model, false);
     }
 
+    @GetMapping("/display/preview")
+    String displayPreview() {
+        return "display-preview";
+    }
+
     @GetMapping("/display/result")
     String result(Model model) {
         return display(model, true);

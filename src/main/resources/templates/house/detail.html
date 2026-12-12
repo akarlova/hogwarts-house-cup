@@ -3,9 +3,9 @@
       th:replace="~{fragments/layout :: page('House details', ~{::section})}">
 <section>
 <p><a th:href="@{/houses}">Hogwarts houses</a></p>
-<article class="score-card" th:style="|--house-color: ${house.metadata.primaryColor}|">
+<article class="score-card" th:attr="data-house=${house.code.name()}" th:style="|--house-color: ${house.metadata.primaryColor}|">
   <h1 th:text="${house.metadata.name}"></h1>
-  <p th:text="${house.metadata.motto}"></p>
+  <p class="house-motto" th:text="${house.metadata.motto}"></p>
   <p th:text="${house.metadata.description}"></p>
   <dl class="details">
     <dt>Founder</dt><dd th:text="${house.metadata.founder}"></dd>

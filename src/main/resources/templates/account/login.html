@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Log in', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.log_in}, ~{::section})}">
 <section>
-<h1>Log in</h1>
-<p class="notice danger" role="alert" th:if="${param.error != null}">Login failed. Check your credentials and account approval.</p>
-<p class="notice success" role="status" th:if="${param.logout != null}">You have been logged out.</p>
-<p class="notice success" role="status" th:if="${param.passwordChanged != null}">Password changed. Log in with your new password.</p>
+<h1 th:text="#{ui.log_in}"></h1>
+<p class="notice danger" role="alert" th:if="${param.error != null}" th:text="#{ui.login_failed_check_your_credentials_and_account}"></p>
+<p class="notice success" role="status" th:if="${param.logout != null}" th:text="#{ui.you_have_been_logged_out}"></p>
+<p class="notice success" role="status" th:if="${param.passwordChanged != null}" th:text="#{ui.password_changed_log_in_with_your_new}"></p>
 <form method="post" th:action="@{/login}" class="editor">
-  <label>Username <input name="username" autocomplete="username" required></label>
-  <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
-  <button type="submit">Log in</button>
+  <label><th:block th:text="#{ui.username}"></th:block> <input name="username" autocomplete="username" required></label>
+  <label><th:block th:text="#{ui.password}"></th:block> <input type="password" name="password" autocomplete="current-password" required></label>
+  <button type="submit" th:text="#{ui.log_in}"></button>
 </form>
-<p><a th:href="@{/register}">Register as a professor</a></p>
+<p><a th:href="@{/register}" th:text="#{ui.register_as_a_professor}"></a></p>
 </section>
 </html>

@@ -1,19 +1,19 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{fragments/layout :: page('Competition details', ~{::section})}">
+      th:replace="~{fragments/layout :: page(#{ui.competition_details}, ~{::section})}">
 <section>
-<h1 th:text="${editing ? 'Edit draft competition' : 'Create competition'}"></h1>
+<h1 th:text="${editing ? #messages.msg('ui.edit_draft_competition') : #messages.msg('ui.create_competition')}"></h1>
 <form method="post" th:action="@{${action}}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
-  <label>Competition name
+  <label><th:block th:text="#{ui.competition_name}"></th:block>
   <input type="text" th:field="*{name}">
   <span class="field-error" th:errors="*{name}"></span>
 </label>
-<label>Game date
+<label><th:block th:text="#{ui.game_date}"></th:block>
   <input type="date" th:field="*{gameDate}">
   <span class="field-error" th:errors="*{gameDate}"></span>
 </label>
-  <button type="submit">Save</button>
+  <button type="submit" th:text="#{ui.save}"></button>
 </form>
 </section>
 </html>
