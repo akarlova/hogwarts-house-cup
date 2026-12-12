@@ -244,6 +244,29 @@ function renderHouse(house, score, animate) {
     sizeContactShadow(container);
 }
 
+function syncLeaders(scores, animate) {
+    const highest = liveHouses.reduce((max, house) => scores?.[house.code] > max ? scores[house.code] : max, 0n);
+    displayScene.toggleAttribute("data-leader-transition", animate && !reducedMotion.matches);
+    for (const house of liveHouses) {
+        const section = house.vessel.parentElement;
+        const leading = highest > 0n && scores?.[house.code] === highest;
+        const wasLeading = section.hasAttribute("data-leading");
+        if (animate && wasLeading === leading) continue;
+
+        const surge = section.querySelector(".leader-surge");
+        surge.getAnimations().forEach(animation => animation.cancel());
+        section.toggleAttribute("data-leading", leading);
+        if (animate && leading && !reducedMotion.matches) {
+            // Let the first stones enter the glass before the illumination peaks.
+            surge.animate([
+                { opacity: 0, scale: 0.88 },
+                { opacity: 0.78, scale: 1, offset: 0.26 },
+                { opacity: 0, scale: 1.12 }
+            ], { duration: 2200, delay: 180, easing: "ease-out" });
+        }
+    }
+}
+
 async function pollDisplay() {
     try {
         const response = await fetch(displayScene.dataset.stateUrl, {
@@ -252,6 +275,7 @@ async function pollDisplay() {
         });
         if (response.status === 204) {
             liveHouses.forEach(house => renderHouse(house, null, false));
+            syncLeaders(null, false);
             competitionId = null;
             displayStatus.textContent = "No competition is available yet.";
         } else {
@@ -272,6 +296,7 @@ async function pollDisplay() {
             // Initial loads, reconnects and competition switches establish a new baseline.
             const animate = connected && competitionId === snapshot.competitionId;
             liveHouses.forEach(house => renderHouse(house, scores[house.code], animate));
+            syncLeaders(scores, animate);
             competitionId = snapshot.competitionId;
             displayStatus.textContent = "";
         }

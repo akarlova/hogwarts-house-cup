@@ -48,6 +48,158 @@ body {
   text-align: center;
 }
 
+.display-house[data-house="GRYFFINDOR"] { --leader-glow: #d42a3e; --leader-spark: #ff8291; }
+.display-house[data-house="HUFFLEPUFF"] {
+  --leader-glow: #e9b82e;
+  --leader-spark: #ffe7a0;
+  --leader-aura-core: #fff4cb;
+}
+.display-house[data-house="RAVENCLAW"] { --leader-glow: #397ceb; --leader-spark: #9bc9ff; }
+.display-house[data-house="SLYTHERIN"] { --leader-glow: #19b878; --leader-spark: #91f4c5; }
+
+.leader-light {
+  --aura-core: var(--leader-aura-core, var(--leader-spark));
+  position: absolute;
+  inset: 0 -5%;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-leader-transition] .leader-light { transition: opacity 850ms ease-in-out; }
+[data-leading] .leader-light { opacity: 1; }
+
+.leader-light::before, .leader-surge {
+  position: absolute;
+  inset: 0;
+}
+
+.leader-light::before {
+  content: "";
+  background:
+    radial-gradient(ellipse 36% 3% at 50% 91%, color-mix(in srgb, var(--aura-core) 84%, transparent),
+      color-mix(in srgb, var(--leader-glow) 67%, transparent) 54%, transparent),
+    radial-gradient(ellipse 48% 5.5% at 50% 93%, color-mix(in srgb, var(--aura-core) 56%, transparent),
+      color-mix(in srgb, var(--leader-glow) 38%, transparent) 54%, transparent),
+    radial-gradient(ellipse 47% 21% at 50% 36%, color-mix(in srgb, var(--leader-glow) 61%, transparent),
+      color-mix(in srgb, var(--aura-core) 28%, transparent) 57%, transparent);
+}
+
+.leader-aura {
+  position: absolute;
+  inset: 47% 5% 9%;
+  background:
+    radial-gradient(ellipse 22% 49% at 25% 55%, color-mix(in srgb, var(--aura-core) 68%, transparent), transparent),
+    radial-gradient(ellipse 22% 49% at 75% 55%, color-mix(in srgb, var(--aura-core) 68%, transparent), transparent),
+    radial-gradient(ellipse 46% 49% at 50% 54%, color-mix(in srgb, var(--leader-glow) 84%, transparent), transparent);
+}
+
+.leader-aura::before, .leader-aura::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.leader-aura::before {
+  inset: -4% 0;
+  background:
+    radial-gradient(ellipse 25% 49% at 25% 50%, color-mix(in srgb, var(--leader-glow) 76%, transparent), transparent),
+    radial-gradient(ellipse 25% 49% at 75% 50%, color-mix(in srgb, var(--leader-glow) 76%, transparent), transparent);
+  animation: leader-breathe 5.2s ease-in-out infinite paused;
+}
+
+.leader-aura::after {
+  inset: 21% 0 47%;
+  background:
+    radial-gradient(ellipse 20% 48% at 24% 62%, color-mix(in srgb, var(--aura-core) 84%, transparent), transparent),
+    radial-gradient(ellipse 20% 48% at 76% 41%, color-mix(in srgb, var(--aura-core) 80%, transparent), transparent);
+  animation: leader-shimmer 2.8s ease-in-out infinite paused;
+}
+
+.leader-surge {
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 42% 8% at 50% 89%, color-mix(in srgb, var(--leader-spark) 75%, transparent), transparent),
+    radial-gradient(ellipse 50% 35% at 50% 60%, color-mix(in srgb, var(--leader-spark) 52%, transparent),
+      color-mix(in srgb, var(--leader-glow) 44%, transparent) 48%, transparent);
+}
+
+.leader-motes {
+  position: absolute;
+  width: 15%;
+  height: 13%;
+  --drift-x: -.8cqw;
+  animation: leader-drift var(--drift-time) linear var(--drift-delay) infinite paused;
+}
+
+.leader-motes[data-mote-group="1"] { left: 13%; top: 55%; --drift-time: 6.6s; --drift-delay: -2.1s; }
+.leader-motes[data-mote-group="2"] { left: 71%; top: 55%; --drift-time: 7.4s; --drift-delay: -3.8s; }
+.leader-motes[data-mote-group="3"] { left: 13%; top: 76%; --drift-time: 8.7s; --drift-delay: -4.6s; }
+.leader-motes[data-mote-group="4"] { left: 72%; top: 75%; --drift-time: 8.1s; --drift-delay: -2.5s; }
+.leader-motes:nth-of-type(even) { --drift-x: .8cqw; }
+
+.leader-motes span {
+  position: absolute;
+  width: .32cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--aura-core);
+  box-shadow: 0 0 .7cqw .12cqw var(--leader-glow);
+}
+
+.leader-motes span:nth-of-type(1) {
+  left: 61%;
+  top: 8%;
+  width: .59cqw;
+  background: radial-gradient(circle, var(--leader-glow), transparent 70%);
+  box-shadow: none;
+}
+
+.leader-motes span:nth-of-type(1)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--aura-core);
+  clip-path: polygon(50% 0, 59% 40%, 100% 50%, 59% 60%, 50% 100%, 41% 60%, 0 50%, 41% 40%);
+}
+
+.leader-motes span:nth-of-type(2) { left: 14%; top: 30%; opacity: .8; }
+.leader-motes span:nth-of-type(3) { left: 80%; top: 61%; opacity: .72; }
+.leader-motes span:nth-of-type(4) { left: 38%; top: 87%; opacity: .64; }
+
+[data-leading] .leader-aura::before,
+[data-leading] .leader-aura::after,
+[data-leading] .leader-motes { animation-play-state: running; }
+
+[data-leading] .leader-aura::before { will-change: opacity; }
+[data-leading] .leader-aura::after,
+[data-leading] .leader-motes { will-change: transform, opacity; }
+
+@keyframes leader-breathe {
+  0%, 100% { opacity: .52; }
+  50% { opacity: .94; }
+}
+
+@keyframes leader-shimmer {
+  0%, 100% { opacity: .36; transform: translate3d(0, 1.6cqw, 0) scaleY(.95); }
+  45% { opacity: .93; transform: translate3d(.25cqw, -1cqw, 0) scaleY(1.13); }
+  72% { opacity: .58; transform: translate3d(-.15cqw, -.35cqw, 0) scaleY(1.05); }
+}
+
+@keyframes leader-drift {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  27% { opacity: .92; }
+  69% { opacity: .6; }
+  100% { opacity: 0; transform: translate3d(var(--drift-x), -2.7cqw, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-leader-transition] .leader-light { transition: none; }
+  [data-leading] .leader-aura::before { animation: none; opacity: .65; will-change: auto; }
+  .leader-aura::after { display: none; }
+  .leader-motes { display: none; }
+}
+
 .house-banner, .house-vessel, .house-crest {
   position: absolute;
   inset-inline-start: 50%;

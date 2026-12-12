@@ -21,6 +21,13 @@
   </main>
   <template id="display-house">
     <section class="display-house">
+      <div class="leader-light" th:if="${liveDisplay == true}" aria-hidden="true">
+        <div class="leader-aura"></div>
+        <div class="leader-surge"></div>
+        <div class="leader-motes" th:each="group : ${#numbers.sequence(1, 4)}" th:attr="data-mote-group=${group}">
+          <span th:each="particle : ${#numbers.sequence(1, group > 2 ? 3 : 4)}"></span>
+        </div>
+      </div>
       <img class="house-banner" alt="" width="1024" height="1536">
       <h2 class="house-name visually-hidden"></h2>
       <div class="house-vessel">

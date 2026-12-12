@@ -357,12 +357,13 @@ class SecurityIntegrationTests {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(html("Hogwarts House Cup"));
         mvc.perform(get("/houses")).andExpect(status().isOk()).andExpect(html("Gryffindor"));
         mvc.perform(get("/display")).andExpect(status().isOk()).andExpect(html("/js/display-live.js"))
-                .andExpect(html("data-state-url=\"/api/display/state\"")).andExpect(noHtml("<nav"));
+                .andExpect(html("data-state-url=\"/api/display/state\"")).andExpect(html("class=\"leader-light\""))
+                .andExpect(noHtml("<nav"));
         mvc.perform(get("/api/display/state")).andExpect(status().isNoContent());
         mvc.perform(get("/display/preview")).andExpect(status().isOk())
                 .andExpect(html("Static preview")).andExpect(html("/js/display-preview.js"))
                 .andExpect(noHtml("<nav")).andExpect(noHtml("language-switch"))
-                .andExpect(noHtml("/js/display-live.js"));
+                .andExpect(noHtml("/js/display-live.js")).andExpect(noHtml("class=\"leader-light\""));
         mvc.perform(get("/admin")).andExpect(redirectedUrl("/login"));
         remember(mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(html("name=\"_csrf\"")).andReturn());
 
