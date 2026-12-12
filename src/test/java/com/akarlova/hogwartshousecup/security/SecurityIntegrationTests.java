@@ -356,10 +356,13 @@ class SecurityIntegrationTests {
     void mvcAccountsRenderFormsAndRevokeSessionsAfterMandatoryAndVoluntaryChanges() throws Exception {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(html("Hogwarts House Cup"));
         mvc.perform(get("/houses")).andExpect(status().isOk()).andExpect(html("Gryffindor"));
-        mvc.perform(get("/display")).andExpect(status().isOk()).andExpect(html("No competition is available"));
+        mvc.perform(get("/display")).andExpect(status().isOk()).andExpect(html("/js/display-live.js"))
+                .andExpect(html("data-state-url=\"/api/display/state\"")).andExpect(noHtml("<nav"));
+        mvc.perform(get("/api/display/state")).andExpect(status().isNoContent());
         mvc.perform(get("/display/preview")).andExpect(status().isOk())
                 .andExpect(html("Static preview")).andExpect(html("/js/display-preview.js"))
-                .andExpect(noHtml("<nav")).andExpect(noHtml("language-switch"));
+                .andExpect(noHtml("<nav")).andExpect(noHtml("language-switch"))
+                .andExpect(noHtml("/js/display-live.js"));
         mvc.perform(get("/admin")).andExpect(redirectedUrl("/login"));
         remember(mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(html("name=\"_csrf\"")).andReturn());
 
@@ -536,7 +539,8 @@ class SecurityIntegrationTests {
                 api(post(pointForm).param("houseId", Long.toString(house)).param("type", "PENALTY")
                         .param("points", "3").param("reason", "Quiz penalty").param("requestId", requestId), professor, 302);
             }
-            mvc.perform(get("/display")).andExpect(status().isOk()).andExpect(html(">-3<"));
+            mvc.perform(get("/api/display/state")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.currentScores.GRYFFINDOR").value(-3));
             mvc.perform(get(details + "/points").cookie(professor.session())).andExpect(status().isOk()).andExpect(html("Penalty"));
 
             String ceremony = "/admin/ceremony/" + competition;

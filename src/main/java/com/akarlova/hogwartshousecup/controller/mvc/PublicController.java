@@ -44,8 +44,9 @@ class PublicController {
     }
 
     @GetMapping("/display")
-    String standings(Model model) {
-        return display(model, false);
+    String liveDisplay(Model model) {
+        model.addAttribute("liveDisplay", true);
+        return "display-preview";
     }
 
     @GetMapping("/display/preview")

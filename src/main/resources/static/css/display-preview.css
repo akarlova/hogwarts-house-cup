@@ -86,7 +86,7 @@ body {
 .vessel-back { background-image: url("../images/display/vessels/vessel-back.png"); }
 .vessel-front { background-image: url("../images/display/vessels/vessel-front.png"); }
 
-.house-vessel:not([data-score-sign="negative"]):has(.vessel-gems img) .vessel-front {
+.house-vessel:has(.vessel-gems img) .vessel-front {
   /* Reveal the rear floor through the duplicated interior in the front PNG.
      The outer glass walls and the front edge of the rim stay in front. */
   mask-image: radial-gradient(ellipse 30% 2.5% at 50% 78.2%, transparent 94%, #000 100%);
@@ -107,7 +107,13 @@ body {
   background: radial-gradient(ellipse, #25150d9c, #25150d00 72%);
 }
 
-.house-vessel[data-score-sign="negative"] .vessel-gems { visibility: hidden; }
+.display-scene:not([data-state-url]) .house-vessel[data-score-sign="negative"] .vessel-gems {
+  visibility: hidden;
+}
+
+.display-scene:not([data-state-url]) .house-vessel[data-score-sign="negative"] .vessel-front {
+  mask-image: none;
+}
 
 .vessel-gems img {
   position: absolute;

@@ -3,18 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hogwarts House Cup · Static Preview</title>
+  <title th:text="${liveDisplay == true ? 'Hogwarts House Cup · Live Display' : 'Hogwarts House Cup · Static Preview'}">Hogwarts House Cup · Static Preview</title>
   <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/display-preview.css}">
   <script defer th:src="@{/js/display-preview.js}"></script>
+  <script th:if="${liveDisplay == true}" defer th:src="@{/js/display-live.js}"></script>
 </head>
 <body class="ui-public ui-cinematic">
-  <main class="display-scene" aria-labelledby="display-title" aria-describedby="display-mode">
+  <main class="display-scene" aria-labelledby="display-title" aria-describedby="display-mode"
+        th:attr="data-state-url=${liveDisplay == true} ? @{/api/display/state} : null">
     <header class="display-heading">
       <h1 id="display-title">Hogwarts House Cup</h1>
     </header>
     <div class="display-houses"></div>
-    <p class="display-mode" id="display-mode">Static preview · Demonstration scores</p>
+    <p class="display-mode" id="display-mode" th:attr="role=${liveDisplay == true ? 'status' : null}"
+       th:text="${liveDisplay == true ? 'Connecting to the live display…' : 'Static preview · Demonstration scores'}">Static preview · Demonstration scores</p>
   </main>
   <template id="display-house">
     <section class="display-house">
@@ -24,7 +27,7 @@
         <div class="vessel-back" aria-hidden="true"></div>
         <div class="vessel-gems" data-gems aria-hidden="true"></div>
         <div class="vessel-front" aria-hidden="true"></div>
-        <p class="house-score"><span class="visually-hidden">Demonstration score </span><span data-score></span></p>
+        <p class="house-score"><span class="visually-hidden" th:text="${liveDisplay == true ? 'Score ' : 'Demonstration score '}">Demonstration score </span><span data-score></span></p>
         <img class="house-crest" alt="" width="256" height="256">
       </div>
     </section>

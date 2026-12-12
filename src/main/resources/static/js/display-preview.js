@@ -42,6 +42,7 @@ function populateGems(container, slug, rows, seed) {
             gem.alt = "";
             gem.width = 160;
             gem.height = 160;
+            gem.dataset.gem = row + "-" + column;
             gem.src = new URL("gems/gem-" + slug + "-0" + shape + ".png", displayAssets);
             gem.style.left = x * 100 + "%";
             gem.style.top = y * 100 + "%";
@@ -53,6 +54,7 @@ function populateGems(container, slug, rows, seed) {
 }
 
 const houseTemplate = document.querySelector("#display-house");
+const displayScene = document.querySelector(".display-scene");
 const houseRow = document.querySelector(".display-houses");
 const houses = document.createDocumentFragment();
 
@@ -66,12 +68,22 @@ demonstrationHouses.forEach((house, index) => {
     display.querySelector(".house-banner").src = new URL("banners/banner-" + slug + ".png", displayAssets);
     display.querySelector(".house-crest").src = new URL("decorations/crest-" + slug + ".png", displayAssets);
 
-    const score = display.querySelector("[data-score]");
-    score.textContent = String(house.score).replace("-", "−");
-    score.toggleAttribute("data-compact", score.textContent.length > 3);
-    display.querySelector(".house-vessel").dataset.scoreSign = house.score < 0 ? "negative" : "nonnegative";
-    populateGems(display.querySelector("[data-gems]"), slug, house.rows, index + 153);
+    const vessel = display.querySelector(".house-vessel");
+    if (displayScene.dataset.stateUrl) {
+        showScore(vessel, null);
+    } else {
+        showScore(vessel, house.score);
+        populateGems(display.querySelector("[data-gems]"), slug, house.rows, index + 153);
+    }
     houses.append(display);
 });
 
 houseRow.append(houses);
+
+function showScore(vessel, value) {
+    const score = vessel.querySelector("[data-score]");
+    score.textContent = value === null ? "—" : String(value).replace("-", "−");
+    score.toggleAttribute("data-compact", score.textContent.length > 3);
+    score.style.fontSize = score.textContent.length > 5 ? 10 / score.textContent.length + "cqw" : "";
+    vessel.dataset.scoreSign = value < 0 ? "negative" : "nonnegative";
+}
