@@ -353,6 +353,54 @@ class SecurityIntegrationTests {
 
 
     @Test
+    void ceremonyPreviewRendersPublicFixturesWithoutChangingCompetitionState() throws Exception {
+        String route = "/display/result/preview";
+        String stateBefore = mvc.perform(get("/api/display/state")).andReturn().getResponse().getContentAsString();
+        String all = mvc.perform(get(route)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals(all, mvc.perform(get(route).param("scenario", "all")).andReturn().getResponse().getContentAsString());
+        assertEquals(all, mvc.perform(get(route).param("scenario", "<script>")).andReturn().getResponse().getContentAsString());
+
+        assertCeremony("single", "SLYTHERIN", "WINS THE HOUSE CUP!", "Ambition leads to victory.", 1,
+                new int[]{430, 410, 425, 470}, new boolean[]{false, false, false, true});
+        assertCeremony("shared-two", "GRYFFINDOR AND SLYTHERIN", "SHARE THE HOUSE CUP!", "Two houses. One shared triumph.", 2,
+                new int[]{460, 420, 435, 460}, new boolean[]{true, false, false, true});
+        assertCeremony("shared-three", "GRYFFINDOR, RAVENCLAW AND SLYTHERIN", "SHARE THE HOUSE CUP!",
+                "Three houses. One shared triumph.", 3,
+                new int[]{455, 420, 455, 455}, new boolean[]{true, false, true, true});
+        assertCeremony("all", "Four Houses.", "One Company.", "FRIENDSHIP WINS", 4,
+                new int[]{150, 150, 150, 150}, new boolean[]{true, true, true, true});
+        mvc.perform(get(route)).andExpect(html("One Hogwarts."))
+                .andExpect(html("The greatest magic is the magic that unites us."));
+
+        mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(noHtml("ceremony-preview.css"));
+        assertEquals(stateBefore, mvc.perform(get("/api/display/state")).andReturn().getResponse().getContentAsString());
+    }
+
+    private void assertCeremony(String scenario, String announcement, String subtitle, String footer,
+                                int winnerCount, int[] points, boolean[] winners) throws Exception {
+        String page = mvc.perform(get("/display/result/preview").param("scenario", scenario)
+                        .header("Accept-Language", "ru"))
+                .andExpect(status().isOk()).andExpect(html("lang=\"en\""))
+                .andExpect(html("HOGWARTS HOUSE CUP 2026"))
+                .andExpect(html(announcement)).andExpect(html(subtitle)).andExpect(html(footer))
+                .andExpect(html("data-winner-count=\"" + winnerCount + "\""))
+                .andExpect(noHtml("<script")).andExpect(noHtml("<nav"))
+                .andReturn().getResponse().getContentAsString();
+
+        var scores = java.util.regex.Pattern.compile(
+                "<li data-house=\"([A-Z]+)\" data-winner=\"(true|false)\">.*?"
+                        + "<strong class=\"score-value\">(\\d+)</strong>", java.util.regex.Pattern.DOTALL).matcher(page);
+        var codes = java.util.List.of("GRYFFINDOR", "HUFFLEPUFF", "RAVENCLAW", "SLYTHERIN");
+        for (int index = 0; index < codes.size(); index++) {
+            org.junit.jupiter.api.Assertions.assertTrue(scores.find());
+            assertEquals(codes.get(index), scores.group(1));
+            assertEquals(Boolean.toString(winners[index]), scores.group(2));
+            assertEquals(Integer.toString(points[index]), scores.group(3));
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(scores.find());
+    }
+
+    @Test
     void mvcAccountsRenderFormsAndRevokeSessionsAfterMandatoryAndVoluntaryChanges() throws Exception {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(html("Hogwarts House Cup"));
         mvc.perform(get("/houses")).andExpect(status().isOk()).andExpect(html("Gryffindor"));

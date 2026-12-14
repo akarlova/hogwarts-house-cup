@@ -1,0 +1,312 @@
+﻿body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #0c0705;
+  color: #fff0c7;
+  font-family: var(--font-public-heading);
+}
+
+.ceremony {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  width: min(100vw, 100dvh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse at 50% 36%, #10090600 20%, #12090455 68%, #120904aa),
+    linear-gradient(transparent 44%, #150b07bb 65%, #150b0799 94%),
+    url("../images/display/backgrounds/great-hall-background.png") center / cover;
+  --glow: #e9b85c;
+  --spark: #ffe19a;
+}
+
+.ceremony [data-house="GRYFFINDOR"], .ceremony[data-house="GRYFFINDOR"] {
+  --glow: #d42a3e; --spark: #ff8291;
+}
+.ceremony [data-house="HUFFLEPUFF"], .ceremony[data-house="HUFFLEPUFF"] {
+  --glow: #e9b82e; --spark: #ffe7a0;
+}
+.ceremony [data-house="RAVENCLAW"], .ceremony[data-house="RAVENCLAW"] {
+  --glow: #397ceb; --spark: #9bc9ff;
+}
+.ceremony [data-house="SLYTHERIN"], .ceremony[data-house="SLYTHERIN"] {
+  --glow: #19b878; --spark: #91f4c5;
+}
+
+.ceremony-title {
+  position: absolute;
+  z-index: 3;
+  inset: 0 26% auto;
+  height: 13%;
+  display: grid;
+  place-items: center;
+  background: url("../images/display/decorations/title-parchment.png") center / 100% 100% no-repeat;
+}
+
+.ceremony-title h1 {
+  margin: 0 0 1%;
+  color: #462012;
+  letter-spacing: .035em;
+  font-size: 2.45cqw;
+  text-shadow: 0 .045em #f4d896;
+}
+
+.ceremony-banners img {
+  position: absolute;
+  top: 10%;
+  left: var(--banner-center);
+  translate: -50% 0;
+  width: 15%;
+  filter: brightness(.72) saturate(.77) drop-shadow(0 .5cqw .6cqw #0d0603);
+}
+
+.ceremony-banners [data-house="GRYFFINDOR"] { --banner-center: 20%; rotate: 6deg; }
+.ceremony-banners [data-house="HUFFLEPUFF"] { --banner-center: 32%; top: 16%; rotate: 5deg; }
+.ceremony-banners [data-house="RAVENCLAW"] { --banner-center: 68%; top: 16%; rotate: -5deg; }
+.ceremony-banners [data-house="SLYTHERIN"] { --banner-center: 80%; rotate: -6deg; }
+
+.ceremony-banners [data-winner="true"] {
+  filter: brightness(1.09) drop-shadow(0 0 .52cqw var(--glow)) drop-shadow(0 0 1.1cqw var(--glow));
+}
+
+.ceremony-magic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ceremony-magic [data-house="GRYFFINDOR"] {
+  --flow: path("M 283 436 C 368 390 416 445 498 344 S 610 256 674 282 Q 739 309 804 337");
+}
+.ceremony-magic [data-house="HUFFLEPUFF"] {
+  --flow: path("M 329 467 C 434 451 481 426 565 362 S 676 308 715 324 Q 762 347 801 336");
+}
+.ceremony-magic [data-house="RAVENCLAW"] {
+  --flow: path("M 1256 430 C 1179 419 1142 360 1074 314 S 977 263 935 285 Q 864 315 799 336");
+}
+.ceremony-magic [data-house="SLYTHERIN"] {
+  --flow: path("M 1317 451 C 1241 396 1178 451 1097 370 S 1010 302 949 315 Q 867 352 798 336");
+}
+
+.ceremony-magic g path {
+  d: var(--flow);
+  fill: none;
+  stroke-linecap: round;
+}
+
+.stream-halo {
+  stroke: var(--glow);
+  stroke-width: 19;
+  filter: blur(11px);
+}
+
+.stream-thread {
+  stroke: var(--spark);
+  stroke-width: 2.6;
+  opacity: .85;
+  filter: drop-shadow(0 0 4px var(--glow));
+}
+
+.stream-dust {
+  stroke: var(--spark);
+  stroke-width: 6;
+  stroke-dasharray: .15 23 .3 15 .4 31;
+  filter: drop-shadow(0 0 5px var(--spark));
+}
+
+.ceremony-trophy {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 .8cqw #eeb55655);
+}
+
+.ceremony-trophy::before {
+  content: "";
+  position: absolute;
+  inset: 9% 31% 41%;
+  background:
+    radial-gradient(ellipse at 50% 48%, #ffd0724d, transparent 58%),
+    radial-gradient(ellipse at 50% 67%, color-mix(in srgb, var(--glow), transparent 52%), transparent 60%);
+}
+
+.ceremony-trophy::after {
+  content: "";
+  position: absolute;
+  inset: 15% 25% 42%;
+  background:
+    radial-gradient(circle, #fff5bf 10%, #f5af55a6 21%, transparent 48%) 10% 10% / 13% 23%,
+    radial-gradient(circle, #fff5bf 9%, #f5af5577 18%, transparent 46%) 35% 55% / 19% 17%,
+    radial-gradient(circle, #fff5bf 8%, #f5af5588 11%, transparent 40%) 58% 27% / 9% 29%;
+  mask-image: radial-gradient(ellipse, #000 30%, transparent 71%);
+  opacity: .76;
+}
+
+.ceremony-cup, .ceremony-pedestal {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.ceremony-cup {
+  top: 12.5%;
+  width: 15.2%;
+  filter: brightness(1.2) drop-shadow(0 0 .55cqw #edb94d88);
+}
+
+.ceremony-pedestal {
+  top: 42.3%;
+  width: 25%;
+  height: 15.7%;
+  /* The supplied RGB artwork has a baked-in checkerboard. Follow the marble silhouette. */
+  clip-path: polygon(38% 21.5%, 62% 21.5%, 70% 23.5%, 83% 31%, 85.9% 33.5%,
+    86.4% 38%, 86.7% 40%, 85% 45%, 85% 56%, 87.3% 64%, 90.6% 68.5%,
+    91.1% 73%, 88.5% 77%, 81% 87%, 77% 90%, 22.9% 90%, 19% 87%,
+    11% 77%, 8.3% 73%, 8.9% 68.5%, 12.3% 64%, 14.6% 56%, 14.6% 45%,
+    12.8% 40%, 13.3% 38%, 13.7% 33.5%, 16.5% 31%, 30% 23.5%);
+}
+
+.ceremony-announcement {
+  position: absolute;
+  inset: 56.8% 9% auto;
+  text-align: center;
+  text-shadow: 0 .09em .14em #140704, 0 0 .48em #be762e;
+}
+
+.ceremony-announcement h2, .ceremony-announcement p, .ceremony-footer p { margin: 0; }
+
+.ceremony-victory {
+  font-size: 3.45cqw;
+  line-height: 1.06;
+  color: #ffe6a4;
+}
+
+[data-winner-count="3"] .ceremony-victory { font-size: 2.84cqw; }
+[data-winner-count="1"] .ceremony-victory { font-size: 4.1cqw; }
+
+.ceremony-ribbon {
+  display: block;
+  width: 65%;
+  margin: .32cqw auto 0;
+  padding: .31cqw 0;
+  border-block: .09cqw solid #b58b42;
+  background: linear-gradient(90deg, transparent, #332113 17%, #24170e 50%, #332113 83%, transparent);
+  clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%);
+  color: #ffedbd;
+  font-size: 2.05cqw;
+  font-style: italic;
+  letter-spacing: .055em;
+}
+
+[data-winner-count="1"] .ceremony-ribbon {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--glow) 27%, #100c07) 20% 80%, transparent);
+}
+
+.ceremony-unity {
+  font-size: 2.55cqw;
+  line-height: .94;
+  font-style: italic;
+}
+
+.ceremony-unity span, .ceremony-unity strong { display: block; }
+
+.ceremony-unity strong {
+  font-size: 3.66cqw;
+  color: #ffe3a0;
+}
+
+.ceremony-support {
+  padding-top: .25cqw;
+  font-size: 1.49cqw;
+  font-style: italic;
+  letter-spacing: .012em;
+}
+
+.ceremony-scores {
+  position: absolute;
+  inset: 79% 13% auto;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: .54cqw;
+  list-style: none;
+  text-align: center;
+}
+
+.ceremony-scores li {
+  position: relative;
+  padding: .39cqw .2cqw .24cqw;
+  border-block: .06cqw solid #ad854d7d;
+  background:
+    radial-gradient(ellipse at bottom, color-mix(in srgb, var(--glow) 46%, transparent), transparent 68%),
+    linear-gradient(90deg, transparent, #1c0f0ae8 25% 75%, transparent);
+  color: color-mix(in srgb, var(--spark) 57%, #fff4db);
+  text-shadow: 0 0 .4cqw var(--glow), 0 .1cqw .15cqw #080403;
+}
+
+.ceremony-scores li + li::before {
+  content: "";
+  position: absolute;
+  left: -.31cqw;
+  top: 16%;
+  bottom: 16%;
+  width: .07cqw;
+  background: linear-gradient(transparent, #f7c15e, transparent);
+}
+
+.ceremony:not([data-winner-count="4"]) .ceremony-scores [data-winner="true"] {
+  border: .1cqw solid color-mix(in srgb, var(--spark), #e1b866);
+  border-radius: 1.1cqw .35cqw;
+  box-shadow: 0 0 .6cqw var(--glow), inset 0 0 .85cqw var(--glow);
+}
+
+.score-name, .score-value, .score-units { display: block; line-height: 1; }
+.score-name { font-size: 1.15cqw; text-transform: uppercase; letter-spacing: .035em; }
+.score-value { font-size: 3.05cqw; font-variant-numeric: lining-nums tabular-nums; }
+.score-units { font-size: .77cqw; text-transform: uppercase; letter-spacing: .12em; }
+
+.score-crown, .score-laurel {
+  position: absolute;
+  color: #f6ca72;
+  fill: currentColor;
+  filter: drop-shadow(0 0 .19cqw #e39a3b);
+}
+
+.score-crown { width: 2.05cqw; height: 1.23cqw; left: 50%; top: -1.15cqw; translate: -50% 0; }
+.score-laurel { width: 1.7cqw; height: 2.48cqw; bottom: .28cqw; }
+.score-laurel.left { left: 1.55cqw; }
+.score-laurel.right { right: 1.55cqw; scale: -1 1; }
+
+.ceremony-footer {
+  position: absolute;
+  inset: 92% 19% auto;
+  display: flex;
+  align-items: center;
+  gap: .9cqw;
+  text-align: center;
+  color: #ffdb8d;
+  font-size: 1.55cqw;
+  font-style: italic;
+  text-shadow: 0 0 .4cqw #d79642;
+}
+
+.ceremony-footer::before, .ceremony-footer::after {
+  content: "";
+  flex: 1;
+  height: .35cqw;
+  border-block: .06cqw solid #a9733b;
+  background: radial-gradient(ellipse, #ffdb8d, transparent 50%);
+  clip-path: polygon(0 50%, 38% 35%, 50% 0, 62% 35%, 100% 50%, 62% 65%, 50% 100%, 38% 65%);
+}
+
+[data-winner-count="4"] .ceremony-footer {
+  font-style: normal;
+  font-size: 1.7cqw;
+  letter-spacing: .24em;
+}

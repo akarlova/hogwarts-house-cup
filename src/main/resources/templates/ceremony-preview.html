@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hogwarts House Cup · Final Ceremony Preview</title>
+  <link rel="stylesheet" th:href="@{/css/tokens.css}">
+  <link rel="stylesheet" th:href="@{/css/ceremony-preview.css}">
+</head>
+<body class="ui-public ui-cinematic">
+  <main class="ceremony" aria-labelledby="ceremony-title"
+        th:attr="data-winner-count=${winnerCount},data-house=${winnerHouse}">
+    <header class="ceremony-title">
+      <h1 id="ceremony-title">HOGWARTS HOUSE CUP 2026</h1>
+    </header>
+
+    <div class="ceremony-banners" aria-hidden="true">
+      <img th:each="house : ${houses}" th:attr="data-house=${house.code},data-winner=${house.winner}"
+           th:src="@{/images/display/banners/{file}(file=|banner-${house.slug()}.png|)}" alt="">
+    </div>
+
+    <svg class="ceremony-magic" viewBox="0 0 1600 900" aria-hidden="true">
+      <defs>
+        <symbol id="ceremony-crown" viewBox="0 0 60 36">
+          <path d="M8 10 20 20 30 5 40 20 52 10 46 31H14Z" fill="#c68b35" stroke="#ffe198" stroke-width="2"/>
+          <circle cx="8" cy="9" r="3"/><circle cx="30" cy="5" r="3"/><circle cx="52" cy="9" r="3"/>
+          <path d="M15 33H45" stroke="currentColor" stroke-width="2"/>
+        </symbol>
+        <symbol id="ceremony-laurel" viewBox="0 0 48 70">
+          <path d="M46 67Q9 62 8 12" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M9 24Q0 14 6 2Q16 14 9 24M11 38Q-1 31 1 18Q13 25 11 38M16 50Q3 46 1 35Q15 36 16 50M26 59Q11 60 5 49Q20 48 26 59M40 65Q25 71 16 61Q30 56 40 65M13 41Q10 24 21 19Q23 33 13 41M19 52Q14 36 25 31Q29 44 19 52M29 61Q23 47 34 42Q38 53 29 61"/>
+        </symbol>
+      </defs>
+      <g th:each="house : ${houses}" th:if="${house.winner}" th:attr="data-house=${house.code}">
+        <path class="stream-halo"/><path class="stream-thread"/><path class="stream-dust"/>
+      </g>
+    </svg>
+
+    <div class="ceremony-trophy">
+      <img class="ceremony-pedestal" th:src="@{/images/display/ceremony/cup-pedestal.png}" alt="">
+      <img class="ceremony-cup" th:src="@{/images/display/ceremony/house-cup.png}" alt="The golden Hogwarts House Cup">
+    </div>
+
+    <section class="ceremony-announcement">
+      <h2 th:if="${winnerCount == 4}" class="ceremony-unity">
+        <span>Four Houses.</span>
+        <span>One Hogwarts.</span>
+        <strong>One Company.</strong>
+      </h2>
+      <p th:if="${winnerCount == 4}" class="ceremony-support">The greatest magic is the magic that unites us.</p>
+      <h2 th:if="${winnerCount != 4}" class="ceremony-victory">
+        <span th:text="${winnerNames}"></span>
+        <span class="ceremony-ribbon" th:text="${winnerCount == 1 ? 'WINS THE HOUSE CUP!' : 'SHARE THE HOUSE CUP!'}"></span>
+      </h2>
+    </section>
+
+    <ol class="ceremony-scores" aria-label="Final scores">
+      <li th:each="house : ${houses}" th:attr="data-house=${house.code},data-winner=${house.winner}">
+        <svg th:if="${house.winner and winnerCount != 4}" class="score-crown" aria-hidden="true">
+          <use href="#ceremony-crown"/>
+        </svg>
+        <svg th:if="${house.winner and winnerCount != 4}" class="score-laurel left" aria-hidden="true">
+          <use href="#ceremony-laurel"/>
+        </svg>
+        <svg th:if="${house.winner and winnerCount != 4}" class="score-laurel right" aria-hidden="true">
+          <use href="#ceremony-laurel"/>
+        </svg>
+        <span class="score-name" th:text="${house.name()}"></span>
+        <strong class="score-value" th:text="${house.points}"></strong>
+        <span class="score-units">Points</span>
+      </li>
+    </ol>
+    <footer class="ceremony-footer"><p th:text="${footer}"></p></footer>
+  </main>
+</body>
+</html>
