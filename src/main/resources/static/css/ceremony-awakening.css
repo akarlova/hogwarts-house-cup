@@ -1,0 +1,200 @@
+.ceremony {
+  --awakening-trophy-drop: 3.6%;
+}
+
+.ceremony[data-awakening-phase] {
+  --awakening-gold: #ffd07c;
+  --culmination: .84;
+}
+
+.ceremony[data-awakening-phase][data-winner-count="4"] { --culmination: 1; }
+
+.ceremony[data-awakening-loading] { visibility: hidden; }
+
+[data-awakening-phase] :is(.awakening-energy-back, .awakening-energy-front) {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.awakening-energy-front { z-index: 4; }
+
+[data-awakening-phase] .ceremony-title h1 {
+  width: 84%;
+  margin: 0 0 1.5%;
+  font-size: 2.03cqw;
+  letter-spacing: .045em;
+  line-height: 1.12;
+  text-align: center;
+}
+
+.ceremony[data-awakening-phase="final-moment"]::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  background: #090706;
+  pointer-events: none;
+  animation: awakening-open var(--phase-duration) ease-out both;
+}
+
+.ceremony[data-awakening-phase]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 43%, #b7782f24, transparent 52%),
+    linear-gradient(#0806095c, #0a070c48 60%, #0a070b91);
+}
+
+[data-awakening-phase="final-moment"]::before {
+  animation: awakening-dim var(--phase-duration) ease-out both;
+}
+
+[data-awakening-phase] :is(.ceremony-announcement, .ceremony-scores, .ceremony-footer,
+  .stream-halo, .stream-thread, .stream-dust) { display: none; }
+
+.awakening-opening {
+  position: absolute;
+  inset: 56% 8% auto;
+  margin: 0;
+  color: #ffe3a1;
+  font-size: 4cqw;
+  font-style: italic;
+  text-align: center;
+  text-shadow: 0 .08em .19em #170a04, 0 0 .45em #eaac54;
+}
+
+:is([data-awakening-phase="final-moment"], [data-awakening-phase="gathering"]) .awakening-opening {
+  display: block;
+  animation: awakening-title-in var(--phase-duration) ease both;
+}
+
+[data-awakening-phase="gathering"] .awakening-opening {
+  animation: awakening-title-out var(--phase-duration) ease both;
+}
+
+[data-awakening-phase="final-moment"] .ceremony-banners [data-winner="true"] {
+  filter: brightness(.72) saturate(.77) drop-shadow(0 .5cqw .6cqw #0d0603);
+}
+
+[data-awakening-phase="gathering"] .ceremony-banners [data-winner="true"] {
+  animation: awakening-banners var(--phase-duration) ease-out both;
+}
+
+[data-awakening-phase] .ceremony-trophy {
+  filter: none;
+  translate: 0 var(--awakening-trophy-drop);
+}
+[data-awakening-phase] .ceremony-trophy::before { content: none; }
+[data-awakening-phase] .ceremony-trophy::after { content: none; }
+
+:is([data-awakening-phase="final-moment"], [data-awakening-phase="gathering"]) .ceremony-pedestal,
+:is([data-awakening-phase="final-moment"], [data-awakening-phase="gathering"], [data-awakening-phase="pedestal"]) .ceremony-cup {
+  visibility: hidden;
+}
+
+[data-awakening-phase="pedestal"] .ceremony-pedestal {
+  animation: awakening-pedestal var(--phase-duration) ease-out both;
+}
+
+[data-awakening-phase="cup"] .ceremony-cup {
+  animation: awakening-cup var(--phase-duration) ease-out both;
+}
+
+[data-awakening-phase="cup"] .ceremony-trophy::after {
+  content: "";
+  inset: 12.5% auto auto 50%;
+  width: 15.2%;
+  aspect-ratio: 1086 / 1448;
+  translate: -50% 0;
+  background: linear-gradient(110deg, transparent 40%, #fff2bb8c 49%, transparent 57%) left / 300% 100%;
+  mask: url("../images/display/ceremony/house-cup.png") center / contain no-repeat;
+  animation: awakening-sweep var(--phase-duration) ease-out both;
+}
+
+.awakening-mist, .awakening-flash, .awakening-dust {
+  position: absolute;
+  pointer-events: none;
+}
+
+[data-awakening-phase] .awakening-mist {
+  display: block;
+  inset: 10% 24% 35%;
+  background:
+    radial-gradient(ellipse 43% 12% at 50% 77%, #f2bf6073, transparent),
+    radial-gradient(ellipse 41% 44% at 50% 53%, #d88d2f61, transparent);
+}
+
+:is([data-awakening-phase="final-moment"], [data-awakening-phase="gathering"]) .awakening-mist { display: none; }
+[data-awakening-phase="pedestal"] .awakening-mist { animation: awakening-dim var(--phase-duration) ease-out both; }
+
+[data-awakening-phase] .awakening-dust {
+  display: block;
+  inset: 13% 33% 41%;
+}
+
+:is([data-awakening-phase="final-moment"], [data-awakening-phase="gathering"]) .awakening-dust { display: none; }
+[data-awakening-phase="pedestal"] .awakening-dust { animation: awakening-dim var(--phase-duration) ease-out both; }
+
+.awakening-dust i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--awakening-gold);
+  box-shadow: 0 0 .23cqw #ffbb51;
+  animation: awakening-mote var(--period) ease-in-out var(--delay) infinite;
+}
+
+[data-awakening-phase="awakening"] .awakening-flash {
+  display: block;
+  inset: 7% 23% 38%;
+  background: radial-gradient(ellipse, #ffe4a070 0%, #e9a64039 35%, transparent 69%);
+  animation: awakening-flash var(--phase-duration) ease-out both;
+}
+
+@keyframes awakening-dim { from { opacity: 0; } to { opacity: 1; } }
+@keyframes awakening-title-in { 0%, 18% { opacity: 0; translate: 0 .3cqw; } 80%, 100% { opacity: 1; translate: 0 0; } }
+@keyframes awakening-title-out { 0%, 39% { opacity: 1; } 79%, 100% { opacity: 0; } }
+@keyframes awakening-banners {
+  from { filter: brightness(.72) saturate(.77) drop-shadow(0 .5cqw .6cqw #0d0603); }
+  80%, to { filter: brightness(1.09) saturate(1) drop-shadow(0 0 .52cqw var(--glow)) drop-shadow(0 0 1.1cqw var(--glow)); }
+}
+@keyframes awakening-open { 0% { opacity: .96; } 69%, 100% { opacity: 0; } }
+@keyframes awakening-pedestal {
+  from { opacity: 0; transform: translateY(.45cqw) scale(.982); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes awakening-cup {
+  0% { opacity: 0; transform: translateY(.65cqw) scale(.983); filter: brightness(0) sepia(1) drop-shadow(0 0 .5cqw #ffd385); }
+  29% { opacity: .58; filter: brightness(.75) sepia(.38) drop-shadow(0 0 .78cqw #ffd385); }
+  80%, 100% { opacity: 1; transform: none; filter: brightness(1.2) sepia(0) drop-shadow(0 0 .55cqw #edb94d88); }
+}
+@keyframes awakening-sweep {
+  0%, 43% { opacity: 0; background-position: right; }
+  61% { opacity: .74; }
+  88%, 100% { opacity: 0; background-position: left; }
+}
+@keyframes awakening-mote {
+  0% { opacity: 0; transform: translate(0, .75cqw) scale(.62); }
+  40% { opacity: .8; }
+  69% { opacity: .36; transform: translate(var(--drift), -.72cqw) scale(1.18); }
+  100% { opacity: 0; transform: translate(calc(var(--drift) * .65), -1.65cqw) scale(.73); }
+}
+@keyframes awakening-flash {
+  0%, 72%, 100% { opacity: 0; transform: scale(.91); }
+  20% { opacity: var(--culmination); transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-awakening-phase] *, [data-awakening-phase]::before,
+  [data-awakening-phase] .ceremony-trophy::after { animation: none !important; }
+  [data-awakening-phase] .awakening-dust i { opacity: .45; }
+  [data-awakening-phase] .awakening-flash { display: none; }
+}

@@ -359,6 +359,7 @@ class SecurityIntegrationTests {
         String all = mvc.perform(get(route)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertEquals(all, mvc.perform(get(route).param("scenario", "all")).andReturn().getResponse().getContentAsString());
         assertEquals(all, mvc.perform(get(route).param("scenario", "<script>")).andReturn().getResponse().getContentAsString());
+        assertEquals(all, mvc.perform(get(route).param("animation", "<script>")).andReturn().getResponse().getContentAsString());
 
         assertCeremony("single", "SLYTHERIN", "WINS THE HOUSE CUP!", "Ambition leads to victory.", 1,
                 new int[]{430, 410, 425, 470}, new boolean[]{false, false, false, true});
@@ -371,6 +372,19 @@ class SecurityIntegrationTests {
                 new int[]{150, 150, 150, 150}, new boolean[]{true, true, true, true});
         mvc.perform(get(route)).andExpect(html("One Hogwarts."))
                 .andExpect(html("The greatest magic is the magic that unites us."));
+
+        var scenarios = java.util.List.of("single", "shared-two", "shared-three", "all");
+        for (int index = 0; index < scenarios.size(); index++) {
+            String page = mvc.perform(get(route).param("scenario", scenarios.get(index))
+                            .param("animation", "awakening").header("Accept-Language", "ru"))
+                    .andExpect(status().isOk()).andExpect(html("lang=\"en\""))
+                    .andExpect(html("/css/ceremony-awakening.css")).andExpect(html("/js/ceremony-awakening.js"))
+                    .andExpect(html("class=\"awakening-energy-back\"")).andExpect(html("class=\"awakening-energy-front\""))
+                    .andExpect(html("The moment has come...")).andExpect(noHtml("data-awakening-phase"))
+                    .andReturn().getResponse().getContentAsString();
+            assertEquals(index + 1L, java.util.regex.Pattern.compile("class=\"stream-halo\"")
+                    .matcher(page).results().count());
+        }
 
         mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(noHtml("ceremony-preview.css"));
         assertEquals(stateBefore, mvc.perform(get("/api/display/state")).andReturn().getResponse().getContentAsString());

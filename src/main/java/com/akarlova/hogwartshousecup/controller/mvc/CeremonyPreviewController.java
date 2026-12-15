@@ -16,7 +16,8 @@ class CeremonyPreviewController {
             HouseCode.GRYFFINDOR, HouseCode.HUFFLEPUFF, HouseCode.RAVENCLAW, HouseCode.SLYTHERIN);
 
     @GetMapping("/display/result/preview")
-    String preview(@RequestParam(defaultValue = "all") String scenario, Model model) {
+    String preview(@RequestParam(defaultValue = "all") String scenario,
+                   @RequestParam(defaultValue = "") String animation, Model model) {
         var fixture = switch (scenario) {
             case "single" -> new Fixture(List.of(430, 410, 425, 470), "Ambition leads to victory.");
             case "shared-two" -> new Fixture(List.of(460, 420, 435, 460), "Two houses. One shared triumph.");
@@ -38,6 +39,7 @@ class CeremonyPreviewController {
         model.addAttribute("winnerNames", winnerNames);
         model.addAttribute("winnerHouse", winnerCount == 1 ? winners.getFirst() : null);
         model.addAttribute("footer", fixture.footer());
+        model.addAttribute("awakening", "awakening".equals(animation));
         return "ceremony-preview";
     }
 

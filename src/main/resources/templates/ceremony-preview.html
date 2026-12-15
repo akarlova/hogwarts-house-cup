@@ -6,6 +6,8 @@
   <title>Hogwarts House Cup · Final Ceremony Preview</title>
   <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/ceremony-preview.css}">
+  <link th:if="${awakening}" rel="stylesheet" th:href="@{/css/ceremony-awakening.css}">
+  <script th:if="${awakening}" type="module" blocking="render" th:src="@{/js/ceremony-awakening.js}"></script>
 </head>
 <body class="ui-public ui-cinematic">
   <main class="ceremony" aria-labelledby="ceremony-title"
@@ -18,6 +20,8 @@
       <img th:each="house : ${houses}" th:attr="data-house=${house.code},data-winner=${house.winner}"
            th:src="@{/images/display/banners/{file}(file=|banner-${house.slug()}.png|)}" alt="">
     </div>
+
+    <p th:if="${awakening}" class="awakening-opening" hidden>The moment has come...</p>
 
     <svg class="ceremony-magic" viewBox="0 0 1600 900" aria-hidden="true">
       <defs>
@@ -36,10 +40,16 @@
       </g>
     </svg>
 
+    <canvas th:if="${awakening}" class="awakening-energy-back" aria-hidden="true" hidden></canvas>
     <div class="ceremony-trophy">
+      <div th:if="${awakening}" class="awakening-mist" aria-hidden="true" hidden></div>
       <img class="ceremony-pedestal" th:src="@{/images/display/ceremony/cup-pedestal.png}" alt="">
       <img class="ceremony-cup" th:src="@{/images/display/ceremony/house-cup.png}" alt="The golden Hogwarts House Cup">
+      <div th:if="${awakening}" class="awakening-dust" aria-hidden="true" hidden></div>
+      <div th:if="${awakening}" class="awakening-flash" aria-hidden="true" hidden></div>
     </div>
+
+    <canvas th:if="${awakening}" class="awakening-energy-front" aria-hidden="true" hidden></canvas>
 
     <section class="ceremony-announcement">
       <h2 th:if="${winnerCount == 4}" class="ceremony-unity">
