@@ -7,11 +7,12 @@
   <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/ceremony-preview.css}">
   <link th:if="${awakening}" rel="stylesheet" th:href="@{/css/ceremony-awakening.css}">
+  <link th:if="${fullCeremony}" rel="stylesheet" th:href="@{/css/ceremony-reveal.css}">
   <script th:if="${awakening}" type="module" blocking="render" th:src="@{/js/ceremony-awakening.js}"></script>
 </head>
 <body class="ui-public ui-cinematic">
   <main class="ceremony" aria-labelledby="ceremony-title"
-        th:attr="data-winner-count=${winnerCount},data-house=${winnerHouse}">
+        th:attr="data-winner-count=${winnerCount},data-house=${winnerHouse},data-ceremony-mode=${fullCeremony ? 'full' : null}">
     <header class="ceremony-title">
       <h1 id="ceremony-title">HOGWARTS HOUSE CUP 2026</h1>
     </header>
@@ -53,34 +54,47 @@
 
     <section class="ceremony-announcement">
       <h2 th:if="${winnerCount == 4}" class="ceremony-unity">
-        <span>Four Houses.</span>
-        <span>One Hogwarts.</span>
-        <strong>One Company.</strong>
+        <span th:attr="data-reveal=${fullCeremony ? 'four-houses' : null}">Four Houses.</span>
+        <span th:attr="data-reveal=${fullCeremony ? 'one-hogwarts' : null}">One Hogwarts.</span>
+        <strong th:with="phrase='One Company.'" th:text="${phrase}"
+                th:attr="data-shimmer-text=${fullCeremony ? phrase : null},data-reveal=${fullCeremony ? 'one-company' : null}">One Company.</strong>
       </h2>
-      <p th:if="${winnerCount == 4}" class="ceremony-support">The greatest magic is the magic that unites us.</p>
+      <p th:if="${winnerCount == 4}" class="ceremony-support"
+         th:with="phrase='The greatest magic is the magic that unites us.'" th:text="${phrase}"
+         th:attr="data-shimmer-text=${fullCeremony ? phrase : null},data-reveal=${fullCeremony ? 'unity-message' : null}">The greatest magic is the magic that unites us.</p>
       <h2 th:if="${winnerCount != 4}" class="ceremony-victory">
-        <span th:text="${winnerNames}"></span>
-        <span class="ceremony-ribbon" th:text="${winnerCount == 1 ? 'WINS THE HOUSE CUP!' : 'SHARE THE HOUSE CUP!'}"></span>
+        <span th:attr="data-reveal=${fullCeremony ? 'winner-names' : null}" th:text="${winnerNames}"></span>
+        <span class="ceremony-ribbon" th:attr="data-reveal=${fullCeremony ? 'victory-message' : null}"
+              th:text="${winnerCount == 1 ? 'WINS THE HOUSE CUP!' : 'SHARE THE HOUSE CUP!'}"></span>
       </h2>
     </section>
 
-    <ol class="ceremony-scores" aria-label="Final scores">
+    <ol class="ceremony-scores" aria-label="Final scores" th:attr="data-reveal=${fullCeremony ? 'scores' : null}">
       <li th:each="house : ${houses}" th:attr="data-house=${house.code},data-winner=${house.winner}">
-        <svg th:if="${house.winner and winnerCount != 4}" class="score-crown" aria-hidden="true">
+        <span th:if="${fullCeremony and house.winner and winnerCount != 4}"
+              class="winner-score-frame" data-reveal="decorations" aria-hidden="true"></span>
+        <svg th:if="${house.winner and winnerCount != 4}" class="score-crown" aria-hidden="true"
+             th:attr="data-reveal=${fullCeremony ? 'decorations' : null}">
           <use href="#ceremony-crown"/>
         </svg>
-        <svg th:if="${house.winner and winnerCount != 4}" class="score-laurel left" aria-hidden="true">
+        <svg th:if="${house.winner and winnerCount != 4}" class="score-laurel left" aria-hidden="true"
+             th:attr="data-reveal=${fullCeremony ? 'decorations' : null}">
           <use href="#ceremony-laurel"/>
         </svg>
-        <svg th:if="${house.winner and winnerCount != 4}" class="score-laurel right" aria-hidden="true">
+        <svg th:if="${house.winner and winnerCount != 4}" class="score-laurel right" aria-hidden="true"
+             th:attr="data-reveal=${fullCeremony ? 'decorations' : null}">
           <use href="#ceremony-laurel"/>
         </svg>
         <span class="score-name" th:text="${house.name()}"></span>
-        <strong class="score-value" th:text="${house.points}"></strong>
+        <strong class="score-value" th:text="${house.points}"
+                th:style="${fullCeremony ? '--score-length:' + #strings.length(house.points) : null}"></strong>
         <span class="score-units">Points</span>
       </li>
     </ol>
-    <footer class="ceremony-footer"><p th:text="${footer}"></p></footer>
+    <footer class="ceremony-footer"
+            th:attr="data-reveal=${fullCeremony ? (winnerCount == 4 ? 'friendship-wins' : 'closing-message') : null}">
+      <p th:text="${footer}"></p>
+    </footer>
   </main>
 </body>
 </html>

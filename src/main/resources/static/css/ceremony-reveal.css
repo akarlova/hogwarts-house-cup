@@ -1,0 +1,166 @@
+.ceremony[data-ceremony-mode="full"] {
+  --reveal-trophy-scale: .58;
+  --reveal-trophy-descent: 35.6%;
+}
+
+[data-ceremony-mode="full"] :is(.ceremony-trophy, .awakening-energy-front) {
+  transform-origin: 50% 0;
+  transition: transform 1.45s cubic-bezier(.25,.55,.28,1),
+    translate 1.45s cubic-bezier(.25,.55,.28,1);
+}
+
+[data-ceremony-mode="full"][data-awakening-phase="settled"]
+:is(.ceremony-trophy, .awakening-energy-front) {
+  transform: translateY(var(--reveal-trophy-descent)) scale(var(--reveal-trophy-scale));
+}
+
+/* The trophy's original CSS offset is also present in the Canvas artwork. */
+[data-ceremony-mode="full"][data-awakening-phase="settled"] .ceremony-trophy {
+  translate: 0 calc(var(--awakening-trophy-drop) * var(--reveal-trophy-scale));
+}
+
+[data-ceremony-mode="full"][data-ceremony-complete]
+:is(.ceremony-trophy, .awakening-energy-front) { transition: none; }
+
+.ceremony[data-ceremony-mode="full"][data-awakening-phase="settled"] .ceremony-announcement {
+  display: block;
+  inset-block-start: 15%;
+}
+
+.ceremony[data-ceremony-mode="full"][data-awakening-phase="settled"] .ceremony-scores { display: grid; }
+.ceremony[data-ceremony-mode="full"][data-awakening-phase="settled"] .ceremony-footer { display: flex; }
+
+[data-ceremony-mode="full"][data-awakening-phase="settled"] [data-reveal="closing-message"] {
+  inset-block-start: 31%;
+}
+
+[data-ceremony-mode="full"][data-awakening-phase="settled"] .ceremony-unity { font-size: 2.12cqw; }
+[data-ceremony-mode="full"][data-awakening-phase="settled"] .ceremony-unity > * + * {
+  margin-block-start: .95cqw;
+}
+
+[data-ceremony-mode="full"][data-awakening-phase="settled"] [data-reveal="four-houses"] { color: #429CFF; }
+[data-ceremony-mode="full"][data-awakening-phase="settled"] [data-reveal="one-hogwarts"] { color: #F34D50; }
+
+[data-ceremony-mode="full"][data-awakening-phase="settled"] .ceremony-unity strong {
+  position: relative;
+  --lettering-gradient: linear-gradient(#ffdc79, #ffd34e 43%, #f4b627 52%, #ffd967 80%, #ffe9a5);
+  --lettering-highlight: linear-gradient(105deg, transparent 20%, #ffe396a0 38%, #fff3c1 51%, #ffe39690 65%, transparent 80%);
+  --shimmer-period: 6s;
+  font-size: 3.04cqw;
+  color: #FFD34E;
+  text-shadow: 0 .055em .09em #36200e, 0 0 .14em #ffbf51b8, 0 0 .32em #e7914180;
+}
+
+[data-ceremony-mode="full"][data-awakening-phase="settled"] .ceremony-support {
+  --lettering-gradient: linear-gradient(#59ffa5, #2def8d 45%, #22cf77 57%, #43f498 79%, #a0ffd0);
+  --lettering-highlight: linear-gradient(105deg, transparent 24%, #78ffbe80 40%, #bbffdb 51%, #71f9b16b 64%, transparent 79%);
+  --shimmer-period: 8s;
+  --shimmer-offset: 1.8s;
+  position: absolute;
+  /* Relative to the announcement's 15% inset in the 16:9 scene. */
+  inset: 32.7cqw 0 auto;
+  padding: 0;
+  font-size: 1.85cqw;
+  line-height: 1.15;
+  color: #2DEF8D;
+  text-shadow: 0 .08em .14em #092019, 0 0 .15em #39e78c9c, 0 0 .29em #21b97865;
+}
+[data-ceremony-mode="full"][data-awakening-phase="settled"] [data-reveal="winner-names"] { display: block; }
+[data-ceremony-mode="full"][data-awakening-phase="settled"] .score-value {
+  font-size: min(3.05cqw, calc(18cqw / var(--score-length, 3)));
+  white-space: nowrap;
+}
+
+[data-ceremony-mode="full"][data-awakening-phase="settled"]:not([data-winner-count="4"])
+.ceremony-scores [data-winner="true"] {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.winner-score-frame { display: none; }
+
+[data-ceremony-mode="full"][data-awakening-phase="settled"] .winner-score-frame {
+  display: block;
+  position: absolute;
+  inset: -.1cqw;
+  pointer-events: none;
+  border: .1cqw solid color-mix(in srgb, var(--spark), #e1b866);
+  border-radius: inherit;
+  box-shadow: 0 0 .6cqw var(--glow), inset 0 0 .85cqw var(--glow);
+}
+
+[data-ceremony-mode="full"][data-awakening-phase] [data-reveal]:not([data-revealed]) {
+  visibility: hidden;
+}
+
+[data-ceremony-mode="full"][data-awakening-phase]:not([data-ceremony-complete]) [data-revealed] {
+  animation: ceremony-reveal .86s cubic-bezier(.18,.7,.28,1) var(--reveal-delay, 0ms) both;
+}
+
+[data-ceremony-mode="full"][data-awakening-phase]:not([data-ceremony-complete])
+:is([data-reveal="four-houses"], [data-reveal="winner-names"])[data-revealed] {
+  animation-delay: calc(var(--reveal-delay, 0ms) + .85s);
+}
+
+[data-ceremony-mode="full"][data-awakening-phase] [data-reveal="winner-names"] {
+  position: relative;
+}
+
+[data-ceremony-mode="full"][data-awakening-phase]:not([data-ceremony-complete])
+[data-reveal="winner-names"][data-revealed]::after {
+  content: "";
+  position: absolute;
+  inset: -.12em 17%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 41% 36%, #fff8d7 0 .055em, transparent .10em),
+    radial-gradient(circle at 64% 63%, #ffe098 0 .04em, transparent .09em),
+    radial-gradient(ellipse at center, #ffcf7260, transparent 63%);
+  mix-blend-mode: screen;
+  animation: ceremony-sparkle .88s ease-out calc(var(--reveal-delay, 0ms) + .85s) both;
+}
+
+@supports (background-clip: text) and (content: "text" / "") {
+  [data-ceremony-mode="full"][data-awakening-phase="settled"] [data-shimmer-text][data-revealed]::after {
+    /* The decorative layer leaves the semantic lettering and its glow intact. */
+    content: attr(data-shimmer-text) / "";
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    text-shadow: none;
+    pointer-events: none;
+    background-image: var(--lettering-highlight), var(--lettering-gradient);
+    background-repeat: no-repeat;
+    background-size: 24% 100%, 100% 100%;
+    background-position: -36% center, center;
+    background-clip: text;
+    animation: ceremony-lettering-shimmer var(--shimmer-period) ease-in-out
+      var(--shimmer-offset, 0s) infinite;
+  }
+}
+
+@keyframes ceremony-reveal {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ceremony-sparkle {
+  0%, 100% { opacity: 0; transform: translateX(-9%); }
+  46% { opacity: .58; }
+  99% { transform: translateX(13%); }
+}
+
+@keyframes ceremony-lettering-shimmer {
+  0%, 14% { background-position: -36% center, center; }
+  80%, 100% { background-position: 136% center, center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ceremony-mode="full"] :is(.ceremony-trophy, .awakening-energy-front) { transition: none; }
+
+  [data-ceremony-mode="full"][data-awakening-phase] [data-revealed],
+  [data-ceremony-mode="full"][data-awakening-phase] [data-revealed]::after {
+    animation: none !important;
+  }
+}

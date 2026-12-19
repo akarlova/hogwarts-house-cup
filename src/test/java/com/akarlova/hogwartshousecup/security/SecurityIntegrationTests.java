@@ -381,37 +381,51 @@ class SecurityIntegrationTests {
                     .andExpect(html("/css/ceremony-awakening.css")).andExpect(html("/js/ceremony-awakening.js"))
                     .andExpect(html("class=\"awakening-energy-back\"")).andExpect(html("class=\"awakening-energy-front\""))
                     .andExpect(html("The moment has come...")).andExpect(noHtml("data-awakening-phase"))
+                    .andExpect(noHtml("ceremony-reveal.css")).andExpect(noHtml("data-reveal="))
                     .andReturn().getResponse().getContentAsString();
             assertEquals(index + 1L, java.util.regex.Pattern.compile("class=\"stream-halo\"")
                     .matcher(page).results().count());
         }
 
+        mvc.perform(get(route).param("scenario", "all").param("animation", "full").param("lang", "ru"))
+                .andExpect(html("data-reveal=\"four-houses\">Four Houses."))
+                .andExpect(html("data-reveal=\"one-hogwarts\">One Hogwarts."))
+                .andExpect(html("data-reveal=\"one-company\">One Company."))
+                .andExpect(html("The greatest magic is the magic that unites us."))
+                .andExpect(noHtml("data-reveal=\"decorations\""));
         mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(noHtml("ceremony-preview.css"));
         assertEquals(stateBefore, mvc.perform(get("/api/display/state")).andReturn().getResponse().getContentAsString());
     }
 
     private void assertCeremony(String scenario, String announcement, String subtitle, String footer,
                                 int winnerCount, int[] points, boolean[] winners) throws Exception {
-        String page = mvc.perform(get("/display/result/preview").param("scenario", scenario)
-                        .header("Accept-Language", "ru"))
+        for (String animation : java.util.List.of("", "full")) {
+            boolean full = "full".equals(animation);
+            String page = mvc.perform(get("/display/result/preview").param("scenario", scenario)
+                        .param("animation", animation).param("lang", "ru").header("Accept-Language", "ru"))
                 .andExpect(status().isOk()).andExpect(html("lang=\"en\""))
                 .andExpect(html("HOGWARTS HOUSE CUP 2026"))
                 .andExpect(html(announcement)).andExpect(html(subtitle)).andExpect(html(footer))
                 .andExpect(html("data-winner-count=\"" + winnerCount + "\""))
-                .andExpect(noHtml("<script")).andExpect(noHtml("<nav"))
+                .andExpect(full ? html("/js/ceremony-awakening.js") : noHtml("<script"))
+                .andExpect(full ? html("/css/ceremony-reveal.css") : noHtml("data-reveal="))
+                .andExpect(full && winnerCount < 4 ? html("data-reveal=\"decorations\"") : noHtml("data-reveal=\"decorations\""))
+                .andExpect(noHtml("<nav"))
                 .andReturn().getResponse().getContentAsString();
 
-        var scores = java.util.regex.Pattern.compile(
-                "<li data-house=\"([A-Z]+)\" data-winner=\"(true|false)\">.*?"
-                        + "<strong class=\"score-value\">(\\d+)</strong>", java.util.regex.Pattern.DOTALL).matcher(page);
-        var codes = java.util.List.of("GRYFFINDOR", "HUFFLEPUFF", "RAVENCLAW", "SLYTHERIN");
-        for (int index = 0; index < codes.size(); index++) {
-            org.junit.jupiter.api.Assertions.assertTrue(scores.find());
-            assertEquals(codes.get(index), scores.group(1));
-            assertEquals(Boolean.toString(winners[index]), scores.group(2));
-            assertEquals(Integer.toString(points[index]), scores.group(3));
+            var scores = java.util.regex.Pattern.compile(
+                    "<li data-house=\"([A-Z]+)\" data-winner=\"(true|false)\">.*?"
+                            + "<strong class=\"score-value\"[^>]*>(-?\\d+)</strong>",
+                    java.util.regex.Pattern.DOTALL).matcher(page);
+            var codes = java.util.List.of("GRYFFINDOR", "HUFFLEPUFF", "RAVENCLAW", "SLYTHERIN");
+            for (int index = 0; index < codes.size(); index++) {
+                org.junit.jupiter.api.Assertions.assertTrue(scores.find());
+                assertEquals(codes.get(index), scores.group(1));
+                assertEquals(Boolean.toString(winners[index]), scores.group(2));
+                assertEquals(Integer.toString(points[index]), scores.group(3));
+            }
+            org.junit.jupiter.api.Assertions.assertFalse(scores.find());
         }
-        org.junit.jupiter.api.Assertions.assertFalse(scores.find());
     }
 
     @Test

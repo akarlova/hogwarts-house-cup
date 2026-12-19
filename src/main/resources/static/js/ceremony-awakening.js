@@ -1,5 +1,24 @@
 import {createEnergyRenderer} from './ceremony-energy.js';
 
+const WINNER_REVEAL = {
+  competitive: [
+    ['winner-names', 12000],
+    ['victory-message', 14000],
+    ['scores', 16000],
+    ['decorations', 18000],
+    ['closing-message', 20000]
+  ],
+  unity: [
+    ['four-houses', 12000],
+    ['one-hogwarts', 14000],
+    ['one-company', 16000],
+    ['scores', 17500],
+    ['unity-message', 19000],
+    ['friendship-wins', 21000]
+  ]
+};
+const CEREMONY_COMPLETE = 22000;
+
 async function startAwakening() {
   if (!CSS.supports('animation', 'none') || !HTMLImageElement.prototype.decode) return;
   const scene = document.querySelector('.ceremony');
@@ -21,6 +40,11 @@ async function startAwakening() {
   }
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const fullCeremony = scene.dataset.ceremonyMode === 'full';
+  const revealPlan = fullCeremony ? WINNER_REVEAL[scene.dataset.winnerCount === '4' ? 'unity' : 'competitive'] : [];
+  const revealGroups = revealPlan.map(([cue, at]) => ({
+    at, elements: scene.querySelectorAll(`[data-reveal="${cue}"]`)
+  }));
   const phases = [
     ['final-moment', 3000],
     ['gathering', 4000],
@@ -48,7 +72,25 @@ async function startAwakening() {
   let frame;
   let lastFrame = -Infinity;
   let skipOpening = motion.matches;
+  let nextReveal = 0;
   const listeners = new AbortController();
+
+  function showReveal(elapsed) {
+    const position = skipOpening ? CEREMONY_COMPLETE : elapsed;
+    while (nextReveal < revealGroups.length && revealGroups[nextReveal].at <= position) {
+      const {at, elements} = revealGroups[nextReveal++];
+      for (const element of elements) {
+        element.style.setProperty('--reveal-delay', `${at - position}ms`);
+        element.setAttribute('data-revealed', '');
+      }
+    }
+    if (position >= CEREMONY_COMPLETE) {
+      scene.setAttribute('data-ceremony-complete', '');
+      return;
+    }
+    const next = revealGroups[nextReveal]?.at ?? CEREMONY_COMPLETE;
+    timer = setTimeout(showPhase, Math.ceil(next - position));
+  }
 
   function showPhase() {
     let boundary = 0;
@@ -61,6 +103,7 @@ async function startAwakening() {
           scene.dataset.awakeningPhase = phase;
         }
         if (duration) timer = setTimeout(showPhase, Math.ceil(boundary - elapsed));
+        else if (fullCeremony) showReveal(elapsed);
         return;
       }
     }
@@ -77,7 +120,13 @@ async function startAwakening() {
   function resumeRenderer() {
     cancelAnimationFrame(frame);
     lastFrame = -Infinity;
-    if (!document.hidden) frame = requestAnimationFrame(render);
+    if (!document.hidden) {
+      if (fullCeremony) {
+        clearTimeout(timer);
+        showPhase();
+      }
+      frame = requestAnimationFrame(render);
+    }
   }
 
   motion.addEventListener('change', () => {
