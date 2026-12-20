@@ -1,6 +1,7 @@
 package com.akarlova.hogwartshousecup.controller.mvc;
 
 import com.akarlova.hogwartshousecup.entity.HouseCode;
+import com.akarlova.hogwartshousecup.service.PublishedResults.Outcome;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,18 +19,31 @@ class CeremonyPreviewController {
     @GetMapping("/display/result/preview")
     String preview(@RequestParam(defaultValue = "all") String scenario,
                    @RequestParam(defaultValue = "") String animation, Model model) {
-        var fixture = switch (scenario) {
-            case "single" -> new Fixture(List.of(430, 410, 425, 470), "");
-            case "shared-two" -> new Fixture(List.of(460, 420, 435, 460), "Two houses. One shared triumph.");
-            case "shared-three" -> new Fixture(List.of(455, 420, 455, 455), "Three houses. One shared triumph.");
-            default -> new Fixture(List.of(150, 150, 150, 150), "FRIENDSHIP WINS");
+        var points = switch (scenario) {
+            case "single" -> List.of(430, 410, 425, 470);
+            case "shared-two" -> List.of(460, 420, 435, 460);
+            case "shared-three" -> List.of(455, 420, 455, 455);
+            default -> List.of(150, 150, 150, 150);
         };
-        int highest = fixture.points().stream().mapToInt(Integer::intValue).max().orElseThrow();
+        int highest = points.stream().mapToInt(Integer::intValue).max().orElseThrow();
         var houses = IntStream.range(0, DISPLAY_ORDER.size())
-                .mapToObj(index -> new PreviewHouse(DISPLAY_ORDER.get(index), fixture.points().get(index),
-                        fixture.points().get(index) == highest))
+                .mapToObj(i -> new CeremonyHouse(DISPLAY_ORDER.get(i), points.get(i), points.get(i) == highest))
                 .toList();
-        var winners = houses.stream().filter(PreviewHouse::winner).map(PreviewHouse::code).toList();
+        populate(model, houses, 2026, animation);
+        return "ceremony-preview";
+    }
+
+    static void published(Model model, Outcome outcome, int year) {
+        var houses = DISPLAY_ORDER.stream()
+                .map(code -> new CeremonyHouse(code, outcome.scores().get(code), outcome.winners().contains(code)))
+                .toList();
+        model.addAttribute("resultType", outcome.type());
+        populate(model, houses, year, "full");
+    }
+
+    private static void populate(Model model, List<CeremonyHouse> houses, int year, String animation) {
+        model.addAttribute("year", year);
+        var winners = houses.stream().filter(CeremonyHouse::winner).map(CeremonyHouse::code).toList();
         var names = winners.stream().map(HouseCode::name).toList();
         int winnerCount = winners.size();
         String winnerNames = winnerCount == 1 ? names.getFirst()
@@ -40,10 +54,15 @@ class CeremonyPreviewController {
         model.addAttribute("winnerCount", winnerCount);
         model.addAttribute("winnerNames", winnerNames);
         model.addAttribute("winnerHouse", winnerCount == 1 ? names.getFirst() : null);
-        model.addAttribute("footer", winnerCount == 1 ? singleWinnerClosing(winners.getFirst()) : fixture.footer());
+        model.addAttribute("footer", switch (winnerCount) {
+            case 1 -> singleWinnerClosing(winners.getFirst());
+            case 2 -> "Two houses. One shared triumph.";
+            case 3 -> "Three houses. One shared triumph.";
+            case 4 -> "FRIENDSHIP WINS";
+            default -> throw new IllegalArgumentException("Missing ceremony winners");
+        });
         model.addAttribute("awakening", fullCeremony || "awakening".equals(animation));
         model.addAttribute("fullCeremony", fullCeremony);
-        return "ceremony-preview";
     }
 
     static String singleWinnerClosing(HouseCode winner) {
@@ -55,9 +74,7 @@ class CeremonyPreviewController {
         };
     }
 
-    private record Fixture(List<Integer> points, String footer) {}
-
-    record PreviewHouse(HouseCode code, int points, boolean winner) {
+    record CeremonyHouse(HouseCode code, long points, boolean winner) {
         public String slug() {
             return code.name().toLowerCase(Locale.ROOT);
         }

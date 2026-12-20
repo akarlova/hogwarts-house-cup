@@ -642,10 +642,19 @@ class SecurityIntegrationTests {
                             .param("previewSequence", oldPreview))
                     .andExpect(status().isConflict()).andExpect(html("The result preview is stale")).andExpect(html("Load a fresh preview"));
             mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(html("Results have not been published yet."));
+            String scene = "/display/result?ceremony&competitionId=" + competition + "&revision=";
+            mvc.perform(get(scene + "1&sequence=" + oldPreview)).andExpect(status().isConflict());
+            api(post(ceremony + "/reveal").param("previewSequence", oldPreview), professor, 403);
             String currentPreview = hiddenValue(mvc.perform(get(ceremony + "/reveal").cookie(admin.session()))
                     .andExpect(status().isOk()).andReturn(), "previewSequence");
             api(post(ceremony + "/reveal").param("previewSequence", currentPreview), admin, 302);
             mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(html("House Cup winner"));
+            long publishedSequence = Long.parseLong(currentPreview) + 1;
+            mvc.perform(get(scene + "1&sequence=" + publishedSequence)).andExpect(status().isOk())
+                    .andExpect(html("data-result-type=\"SINGLE_WINNER\"")).andExpect(html("data-revision=\"1\""))
+                    .andExpect(html("GRYFFINDOR")).andExpect(html("Courage leads to victory."))
+                    .andExpect(html(">2</strong>")).andExpect(noHtml("470</strong>"));
+            mvc.perform(get(scene + "1&sequence=" + currentPreview)).andExpect(status().isConflict());
             Cookie russian = new Cookie("HOUSE_CUP_LANGUAGE", "ru");
             mvc.perform(get("/display/result").cookie(admin.session(), russian).param("lang", "ru"))
                     .andExpect(status().isOk()).andExpect(html("House Cup winner")).andExpect(noHtml("language-switch"));
@@ -656,6 +665,13 @@ class SecurityIntegrationTests {
                     .andExpect(status().isOk()).andExpect(html("Revision 1"));
             api(post(ceremony + "/reopen").param("reason", "Review a correction"), admin, 302);
             mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(html("This revision remains official"));
+            long reopened = publishedSequence + 1;
+            mvc.perform(get(scene + "1&sequence=" + reopened)).andExpect(status().isOk())
+                    .andExpect(html("data-revision=\"1\""));
+            api(post(ceremony + "/reveal").param("previewSequence", Long.toString(reopened)), admin, 302);
+            mvc.perform(get(scene + "1&sequence=" + (reopened + 1))).andExpect(status().isConflict());
+            mvc.perform(get(scene + "2&sequence=" + (reopened + 1))).andExpect(status().isOk())
+                    .andExpect(html("data-revision=\"2\"")).andExpect(html(">2</strong>"));
         } finally {
             cleanCompetition(competition);
             cleanCompetition(discard);

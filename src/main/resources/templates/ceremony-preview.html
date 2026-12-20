@@ -11,10 +11,11 @@
   <script th:if="${awakening}" type="module" blocking="render" th:src="@{/js/ceremony-awakening.js}"></script>
 </head>
 <body class="ui-public ui-cinematic">
-  <main class="ceremony" aria-labelledby="ceremony-title"
-        th:attr="data-winner-count=${winnerCount},data-house=${winnerHouse},data-ceremony-mode=${fullCeremony ? 'full' : null}">
+  <main class="ceremony" th:fragment="scene" aria-labelledby="ceremony-title"
+        th:attr="data-competition-id=${competitionId},data-revision=${revision},data-result-type=${resultType},
+                 data-winner-count=${winnerCount},data-house=${winnerHouse},data-ceremony-mode=${fullCeremony ? 'full' : null}">
     <header class="ceremony-title">
-      <h1 id="ceremony-title">HOGWARTS HOUSE CUP 2026</h1>
+      <h1 id="ceremony-title" th:text="|HOGWARTS HOUSE CUP ${year}|">HOGWARTS HOUSE CUP</h1>
     </header>
 
     <div class="ceremony-banners" aria-hidden="true">

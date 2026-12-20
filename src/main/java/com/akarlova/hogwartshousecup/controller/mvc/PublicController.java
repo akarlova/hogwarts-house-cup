@@ -3,10 +3,13 @@ package com.akarlova.hogwartshousecup.controller.mvc;
 import com.akarlova.hogwartshousecup.service.DashboardService;
 import com.akarlova.hogwartshousecup.service.HouseService;
 import com.akarlova.hogwartshousecup.service.PublishedResults;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 
 @Controller
 
@@ -52,6 +55,19 @@ class PublicController {
     @GetMapping("/display/preview")
     String displayPreview() {
         return "display-preview";
+    }
+
+    @GetMapping(value = "/display/result", params = "ceremony")
+    String ceremony(@RequestParam long competitionId, @RequestParam long revision,
+                    @RequestParam long sequence, Model model) {
+        var snapshot = dashboard.currentSnapshot()
+                .filter(state -> state.competitionId() == competitionId && state.sequence() == sequence)
+                .filter(state -> state.publishedResult() != null && state.publishedResult().revision() == revision)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
+        model.addAttribute("competitionId", competitionId);
+        model.addAttribute("revision", revision);
+        CeremonyPreviewController.published(model, snapshot.publishedResult().outcome(), snapshot.gameDate().getYear());
+        return "ceremony-preview :: scene";
     }
 
     @GetMapping("/display/result")

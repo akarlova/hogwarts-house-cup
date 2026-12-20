@@ -5,13 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${liveDisplay == true ? 'Hogwarts House Cup · Live Display' : 'Hogwarts House Cup · Static Preview'}">Hogwarts House Cup · Static Preview</title>
   <link rel="stylesheet" th:href="@{/css/tokens.css}">
+  <th:block th:if="${liveDisplay == true}">
+    <link rel="stylesheet" th:href="@{/css/ceremony-preview.css}">
+    <link rel="stylesheet" th:href="@{/css/ceremony-awakening.css}">
+    <link rel="stylesheet" th:href="@{/css/ceremony-reveal.css}">
+  </th:block>
   <link rel="stylesheet" th:href="@{/css/display-preview.css}">
   <script defer th:src="@{/js/display-preview.js}"></script>
   <script th:if="${liveDisplay == true}" defer th:src="@{/js/display-live.js}"></script>
 </head>
 <body class="ui-public ui-cinematic">
   <main class="display-scene" aria-labelledby="display-title" aria-describedby="display-mode"
-        th:attr="data-state-url=${liveDisplay == true} ? @{/api/display/state} : null">
+        th:attr="data-state-url=${liveDisplay == true} ? @{/api/display/state} : null,
+                 data-result-url=${liveDisplay == true} ? @{/display/result} : null">
     <header class="display-heading">
       <h1 id="display-title">Hogwarts House Cup</h1>
     </header>

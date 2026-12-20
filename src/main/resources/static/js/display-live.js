@@ -24,8 +24,9 @@ const liveHouses = [...houseRow.querySelectorAll("[data-house]")].map((section, 
     };
 });
 
-const longFields = new Set(["competitionId", ...liveHouses.map(house => house.code)]);
-let competitionId = null;
+const longFields = new Set(["competitionId", "sequence", "revision", "latestPublishedRevision", ...liveHouses.map(house => house.code)]);
+let previousState = null;
+let ceremony = null;
 let connected = false;
 
 function gemstoneCount(score) {
@@ -267,6 +268,89 @@ function syncLeaders(scores, animate) {
     }
 }
 
+function removeCeremony() {
+    if (!ceremony) return;
+    ceremony.stop?.();
+    ceremony.scene.remove();
+    ceremony = null;
+    displayScene.hidden = false;
+}
+
+async function showCeremony(snapshot, play) {
+    const {competitionId, sequence, latestPublishedRevision: revision} = snapshot;
+    const url = new URL(displayScene.dataset.resultUrl, location.href);
+    url.search = new URLSearchParams({ceremony: "", competitionId, sequence, revision});
+    const response = await fetch(url, {cache: "no-store", signal: AbortSignal.timeout(requestTimeout)});
+    if (!response.ok) throw new Error("Publication changed");
+    const template = document.createElement("template");
+    template.innerHTML = await response.text();
+    const scene = template.content.querySelector("main.ceremony");
+    if (scene?.dataset.competitionId !== String(competitionId) || scene.dataset.revision !== String(revision)) {
+        throw new Error("Unexpected ceremony");
+    }
+
+    const {startAwakening} = await import("./ceremony-awakening.js");
+    // Keep the last good scene visible until the new artwork is decoded.
+    scene.style.position = "absolute";
+    scene.style.visibility = "hidden";
+    document.body.append(scene);
+    try {
+        const stop = await startAwakening(scene, !play);
+        removeCeremony();
+        liveHouses.forEach(house => renderHouse(house, null, false));
+        syncLeaders(null, false);
+        displayScene.hidden = true;
+        scene.style.removeProperty("position");
+        scene.style.removeProperty("visibility");
+        ceremony = {scene, stop};
+    } catch (error) {
+        scene.remove();
+        throw error;
+    }
+}
+
+function publicationAction(previous, snapshot, complete) {
+    const {competitionId, sequence, latestPublishedRevision: revision, publishedResult, status} = snapshot;
+    const sameGame = previous?.competitionId === competitionId;
+    if (typeof competitionId !== "bigint" || typeof sequence !== "bigint"
+        || (sameGame && sequence < previous.sequence)) {
+        throw new Error("Invalid display sequence");
+    }
+    if (!publishedResult) {
+        if (revision != null || status === "FINISHED") throw new Error("Missing publication");
+        return "dashboard";
+    }
+    if (typeof revision !== "bigint" || publishedResult.competitionId !== competitionId
+        || publishedResult.revision !== revision || (status !== "FINISHED" && status !== "FINALIZING")) {
+        throw new Error("Invalid publication");
+    }
+    if (!sameGame) return "completed";
+    const prior = previous.latestPublishedRevision;
+    if (prior != null && revision < prior) throw new Error("Stale revision");
+    // Reopening keeps the official revision but ends any opening still in progress.
+    if (status === "FINALIZING" && !complete) return "completed";
+    if (revision === prior) return "keep";
+    return status === "FINISHED" ? "play" : "completed";
+}
+
+async function reconcile(snapshot) {
+    const action = publicationAction(previousState, snapshot, ceremony?.scene.hasAttribute("data-ceremony-complete"));
+    if (action === "dashboard") {
+        const scores = snapshot.currentScores;
+        if (!liveHouses.every(house => typeof scores?.[house.code] === "bigint")) {
+            throw new Error("Incomplete display state");
+        }
+        const animate = connected && previousState?.competitionId === snapshot.competitionId && !ceremony;
+        removeCeremony();
+        liveHouses.forEach(house => renderHouse(house, scores[house.code], animate));
+        syncLeaders(scores, animate);
+    } else if (action !== "keep") {
+        await showCeremony(snapshot, action === "play");
+    }
+    previousState = snapshot;
+    displayStatus.textContent = "";
+}
+
 async function pollDisplay() {
     try {
         const response = await fetch(displayScene.dataset.stateUrl, {
@@ -274,9 +358,10 @@ async function pollDisplay() {
             signal: AbortSignal.timeout(requestTimeout)
         });
         if (response.status === 204) {
+            removeCeremony();
             liveHouses.forEach(house => renderHouse(house, null, false));
             syncLeaders(null, false);
-            competitionId = null;
+            previousState = null;
             displayStatus.textContent = "No competition is available yet.";
         } else {
             if (!response.ok) throw new Error("Display state unavailable");
@@ -287,18 +372,7 @@ async function pollDisplay() {
                 return BigInt(value);
             });
 
-            const scores = snapshot.publishedResult
-                ? snapshot.publishedResult.outcome.scores : snapshot.currentScores;
-            if (typeof snapshot.competitionId !== "bigint"
-                || !liveHouses.every(house => typeof scores?.[house.code] === "bigint")) {
-                throw new Error("Incomplete display state");
-            }
-            // Initial loads, reconnects and competition switches establish a new baseline.
-            const animate = connected && competitionId === snapshot.competitionId;
-            liveHouses.forEach(house => renderHouse(house, scores[house.code], animate));
-            syncLeaders(scores, animate);
-            competitionId = snapshot.competitionId;
-            displayStatus.textContent = "";
+            await reconcile(snapshot);
         }
         connected = true;
     } catch {

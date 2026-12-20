@@ -19,9 +19,8 @@ const WINNER_REVEAL = {
 };
 const CEREMONY_COMPLETE = 22000;
 
-async function startAwakening() {
+export async function startAwakening(scene, completed = false) {
   if (!CSS.supports('animation', 'none') || !HTMLImageElement.prototype.decode) return;
-  const scene = document.querySelector('.ceremony');
   const dust = scene.querySelector('.awakening-dust');
   const draw = createEnergyRenderer(scene);
   if (!draw) return;
@@ -33,8 +32,17 @@ async function startAwakening() {
       image.src = url;
       return image;
     });
-    await Promise.all([...scene.querySelectorAll('img'), ...backgroundImages].map(image => image.decode()));
+    const decoded = Promise.all([...scene.querySelectorAll('img'), ...backgroundImages].map(image => image.decode()));
+    if (scene.dataset.revision) {
+      const timeout = new Promise((_, reject) => {
+        AbortSignal.timeout(15000).addEventListener('abort', reject, {once: true});
+      });
+      await Promise.race([decoded, timeout]);
+    } else {
+      await decoded;
+    }
   } catch {
+    if (scene.dataset.revision) throw new Error('Ceremony images unavailable');
     scene.removeAttribute('data-awakening-loading');
     return;
   }
@@ -71,7 +79,7 @@ async function startAwakening() {
   let timer;
   let frame;
   let lastFrame = -Infinity;
-  let skipOpening = motion.matches;
+  let skipOpening = completed || motion.matches;
   let nextReveal = 0;
   const listeners = new AbortController();
 
@@ -111,7 +119,7 @@ async function startAwakening() {
 
   function render(now) {
     if (now - lastFrame >= 1000 / 31) {
-      draw(skipOpening ? Math.max(12, (now - started) / 1000) : (now - started) / 1000, motion.matches);
+      draw(skipOpening ? 12 + (now - started) / 1000 : (now - started) / 1000, motion.matches);
       lastFrame = now;
     }
     if (!motion.matches && !document.hidden) frame = requestAnimationFrame(render);
@@ -151,6 +159,12 @@ async function startAwakening() {
   showPhase();
   scene.removeAttribute('data-awakening-loading');
   resumeRenderer();
+  return () => {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    listeners.abort();
+  };
 }
 
-startAwakening();
+const preview = document.querySelector('.ceremony:not([data-revision])');
+if (preview) startAwakening(preview);
