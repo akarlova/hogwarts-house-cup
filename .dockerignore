@@ -18,3 +18,12 @@
 **/*.dump
 **/*.pem
 **/*.key
+
+# Private playback recordings must stay outside the build context
+**/*.mp3
+**/*.m4a
+**/*.aac
+**/*.wav
+**/*.ogg
+**/*.flac
+**/*.opus

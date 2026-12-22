@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${liveDisplay == true ? 'Hogwarts House Cup · Live Display' : 'Hogwarts House Cup · Static Preview'}">Hogwarts House Cup · Static Preview</title>
+  <link rel="icon" type="image/x-icon" th:href="@{/favicon.ico}">
   <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <th:block th:if="${liveDisplay == true}">
     <link rel="stylesheet" th:href="@{/css/ceremony-preview.css}">

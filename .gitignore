@@ -40,3 +40,12 @@ build/
 !.env.test.example
 !.env.prod.example
 !.env.quickstart.example
+
+# Private playback recordings
+**/*.mp3
+**/*.m4a
+**/*.aac
+**/*.wav
+**/*.ogg
+**/*.flac
+**/*.opus

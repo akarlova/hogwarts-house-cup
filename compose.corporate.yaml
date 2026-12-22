@@ -1,0 +1,51 @@
+name: hogwarts-corporate
+
+services:
+  postgres:
+    platform: linux/amd64
+    restart: unless-stopped
+    ports: !reset []
+    networks: [database]
+    environment:
+      # Reuse the initializer for the non-superuser application role.
+      QUICKSTART_DB_PASSWORD: ${PROD_POSTGRES_PASSWORD:?Set PROD_POSTGRES_PASSWORD}
+    volumes:
+      - ./scripts/init-quickstart.sql:/docker-entrypoint-initdb.d/01-hogwarts.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hogwarts_prod", "-d", "hogwarts_house_cup_prod"]
+    logging:
+      options: {max-size: "10m", max-file: "3"}
+
+  app:
+    platform: linux/amd64
+    image: hogwarts-house-cup:${HHC_IMAGE_TAG:-v1.0.0-corporate}
+    build:
+      context: .
+    restart: unless-stopped
+    networks: [default, database]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SERVER_TOMCAT_REDIRECT_CONTEXT_ROOT: "false"
+      PROD_POSTGRES_JDBC_URL: jdbc:postgresql://postgres:5432/hogwarts_house_cup_prod
+      PROD_POSTGRES_USER: hogwarts_prod
+      PROD_POSTGRES_PASSWORD: ${PROD_POSTGRES_PASSWORD:?Set PROD_POSTGRES_PASSWORD}
+      HEADMASTER_USERNAME: ${HEADMASTER_USERNAME:-headmaster}
+      HEADMASTER_PASSWORD: ${HEADMASTER_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${HHC_APP_PORT:-8083}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 45s
+    logging:
+      options: {max-size: "10m", max-file: "3"}
+
+networks:
+  database:
+    internal: true
