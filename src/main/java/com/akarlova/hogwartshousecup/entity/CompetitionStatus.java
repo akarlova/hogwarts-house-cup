@@ -4,5 +4,9 @@ public enum CompetitionStatus {
     CREATED,
     IN_PROGRESS,
     FINALIZING,
-    FINISHED
+    FINISHED;
+
+    public boolean allowsOrdinaryActivityCreation() {
+        return this == CREATED || this == IN_PROGRESS;
+    }
 }

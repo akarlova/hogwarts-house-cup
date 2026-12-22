@@ -574,9 +574,20 @@ class SecurityIntegrationTests {
                     .getResponse().getRedirectedUrl();
             api(post(edit + "/activities/" + disposable.substring(disposable.lastIndexOf('/') + 1) + "/delete"), admin, 302);
             api(get(disposable), admin, 404);
-            api(post(edit + "/activities/new").param("details.name", "Unfinished activity")
-                    .param("details.maxPointsPerHouse", "10").param("houseIds", Long.toString(house)), admin, 302);
             api(post(edit + "/start"), admin, 302);
+            String createActivity = edit + "/activities/new";
+            mvc.perform(get(details + "/activities").cookie(admin.session())).andExpect(status().isOk())
+                    .andExpect(html(createActivity));
+            mvc.perform(get(details + "/activities").cookie(professor.session())).andExpect(status().isOk())
+                    .andExpect(noHtml(createActivity));
+            api(post(createActivity).param("details.name", "Forbidden activity")
+                    .param("details.maxPointsPerHouse", "10").param("houseIds", Long.toString(house)), professor, 403);
+            String additional = api(post(createActivity).param("details.name", "Unfinished activity")
+                    .param("details.maxPointsPerHouse", "10").param("houseIds", Long.toString(house))
+                    .param("professorIds", Long.toString(professorId)), admin, 302).getResponse().getRedirectedUrl();
+            mvc.perform(get(additional).cookie(professor.session())).andExpect(status().isOk())
+                    .andExpect(html("Unfinished activity")).andExpect(html(PROFESSOR));
+            api(post(additional + "/start"), professor, 302);
             String audio = edit + "/audio";
             var panel = mvc.perform(get(audio).cookie(admin.session())).andExpect(status().isOk())
                     .andExpect(html("Play Opening Music")).andReturn();
@@ -643,11 +654,15 @@ class SecurityIntegrationTests {
                     .andExpect(html("1 ordinary activities are still unfinished"));
             api(post(ceremony + "/finish"), admin, 409);
             api(post(ceremony + "/finish").param("acknowledgeUnfinished", "true"), admin, 302);
+            mvc.perform(get(details + "/activities").cookie(admin.session())).andExpect(status().isOk())
+                    .andExpect(noHtml(createActivity));
+            api(post(createActivity).param("details.name", "Closed activity")
+                    .param("details.maxPointsPerHouse", "10").param("houseIds", Long.toString(house)), admin, 409);
             var equalization = mvc.perform(get(ceremony + "/equalize").cookie(admin.session()))
                     .andExpect(status().isOk()).andExpect(html("Equalization preview")).andReturn();
             String equalizationSequence = hiddenValue(equalization, "previewSequence");
             mvc.perform(get(edit + "/audit").cookie(admin.session())).andExpect(status().isOk())
-                    .andExpect(html("Standalone adjustment recorded"));
+                    .andExpect(html("Standalone adjustment recorded")).andExpect(html("Activity created during scoring"));
             String oldPreview = hiddenValue(mvc.perform(get(ceremony + "/reveal").cookie(admin.session()))
                     .andExpect(status().isOk()).andExpect(html("This outcome is private")).andReturn(), "previewSequence");
             api(post(pointForm).param("houseId", Long.toString(house)).param("type", "HEADMASTER_BONUS")
@@ -680,7 +695,11 @@ class SecurityIntegrationTests {
                     .andExpect(html("Winter Quiz Cup")).andExpect(html("Gryffindor"));
             mvc.perform(get(details + "/results/1").cookie(professor.session()))
                     .andExpect(status().isOk()).andExpect(html("Revision 1"));
+            api(post(createActivity).param("details.name", "After publication")
+                    .param("details.maxPointsPerHouse", "10").param("houseIds", Long.toString(house)), admin, 409);
             api(post(ceremony + "/reopen").param("reason", "Review a correction"), admin, 302);
+            api(post(createActivity).param("details.name", "During correction")
+                    .param("details.maxPointsPerHouse", "10").param("houseIds", Long.toString(house)), admin, 409);
             mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(html("This revision remains official"));
             long reopened = publishedSequence + 1;
             mvc.perform(get(scene + "1&sequence=" + reopened)).andExpect(status().isOk())

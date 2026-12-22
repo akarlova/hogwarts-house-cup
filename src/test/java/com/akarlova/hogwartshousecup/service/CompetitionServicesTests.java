@@ -195,6 +195,27 @@ class CompetitionServicesTests {
     }
 
     @Test
+    void createsAndScoresAnAssignedOrdinaryActivityAfterStart() {
+        activities.create(headmaster, competition, QUIZ, null, null);
+        competitions.start(headmaster, competition);
+        var participants = List.of(gryffindor, ravenclaw);
+        assertEquals(FORBIDDEN, assertThrows(ServiceException.class,
+                () -> activities.create(professor, competition, QUIZ, participants, null)).getKind());
+        var created = activities.create(headmaster, competition, QUIZ, participants, List.of(assignedProfessor));
+        long id = created.activity().id();
+        assertEquals(Set.copyOf(participants), created.houseIds());
+        assertEquals(Set.of(assignedProfessor), created.professorIds());
+        assertEquals(1L, jdbc.queryForObject("""
+                SELECT count(*) FROM point_operation_audit WHERE competition_id = ? AND action = 'ACTIVITY_CREATED'
+                """, Long.class, competition));
+        activities.start(assignedProfessor, competition, id);
+        var result = activities.submit(assignedProfessor, competition, id,
+                List.of(result(gryffindor, 4), result(ravenclaw, 8)), null);
+        assertEquals(ActivityStatus.COMPLETED, result.activity().status());
+        assertEquals(2L, countScores(id));
+    }
+
+    @Test
     void selectsActualTiedLeadersAndSupportsConsecutiveTieBreakers() {
         long ordinary = activities.create(headmaster, competition, QUIZ, List.of(gryffindor, ravenclaw), null).activity().id();
         competitions.start(headmaster, competition);

@@ -5,8 +5,9 @@
 <p><a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a></p>
 <h1 th:text="#{ui.activities}"></h1>
 <div class="actions">
-  <a class="button" sec:authorize="hasRole('HEADMASTER')" th:if="${competition.status.name() == 'CREATED'}"
-     th:href="@{/admin/manage/competitions/{id}/activities/new(id=${competition.id})}" th:text="#{ui.plan_activity}"></a>
+  <a class="button" sec:authorize="hasRole('HEADMASTER')" th:if="${competition.status.allowsOrdinaryActivityCreation()}"
+     th:href="@{/admin/manage/competitions/{id}/activities/new(id=${competition.id})}"
+     th:text="${competition.status.name() == 'CREATED' ? #messages.msg('ui.plan_activity') : #messages.msg('ui.create_activity')}"></a>
   <a class="button" th:if="${competition.status.name() == 'IN_PROGRESS'}"
      th:href="@{/admin/competitions/{id}/activities/tie-breaker(id=${competition.id})}" th:text="#{ui.create_tie_breaker}"></a>
 </div>

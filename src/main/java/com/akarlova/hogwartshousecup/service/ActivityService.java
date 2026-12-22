@@ -88,14 +88,22 @@ public class ActivityService {
     public View create(long actorId, long competitionId, @NotNull @Valid Details details,
                        List<@NotNull Long> houseIds, List<@NotNull Long> professorIds) {
         Competition competition = access.lock(competitionId);
-        access.headmaster(actorId);
-        requireCompetition(competition, CompetitionStatus.CREATED);
+        User actor = access.headmaster(actorId);
+        if (!competition.getStatus().allowsOrdinaryActivityCreation()) {
+            throw new ServiceException(CONFLICT, "Ordinary activities can only be created before or during scoring");
+        }
         Set<House> participants = houseIds == null ? new HashSet<>(houses.findAll()) : participants(houseIds);
         if (houseIds == null && participants.size() != HouseCode.values().length) {
             throw new ServiceException(CONFLICT, "Four canonical houses are required for default participation");
         }
-        return view(activities.save(new Activity(competition, details.name(), details.description(),
+        View created = view(activities.save(new Activity(competition, details.name(), details.description(),
                 details.maxPointsPerHouse(), participants, professors(professorIds))));
+        if (competition.getStatus() == CompetitionStatus.IN_PROGRESS) {
+            journal.audit(competition, null, actor, "ACTIVITY_CREATED", null,
+                    Map.of("activityId", created.activity().id(), "houseIds", created.houseIds(),
+                            "professorIds", created.professorIds(), "maxPointsPerHouse", details.maxPointsPerHouse()));
+        }
+        return created;
     }
 
     public View read(long actorId, long competitionId, long activityId) {

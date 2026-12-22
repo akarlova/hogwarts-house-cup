@@ -226,6 +226,39 @@ class CompetitionConcurrencyTests {
     }
 
     @Test
+    void finishAndOrdinaryActivityCreationSerializeInBothLockOrders() throws Exception {
+        for (boolean finishFirst : List.of(true, false)) {
+            Fixture fixture = createFixture();
+            try {
+                Runnable finish = () -> finalization.finishScoring(fixture.headmaster(), fixture.competition(), true);
+                Runnable create = () -> activities.create(fixture.headmaster(), fixture.competition(), QUIZ, null,
+                        List.of(fixture.professor()));
+                CountDownLatch locked = new CountDownLatch(1);
+                CountDownLatch ready = new CountDownLatch(1);
+                try (var executor = Executors.newFixedThreadPool(2)) {
+                    var leader = executor.submit(() -> transactions.executeWithoutResult(status -> {
+                        jdbc.queryForObject("SELECT id FROM competitions WHERE id = ? FOR UPDATE",
+                                Long.class, fixture.competition());
+                        locked.countDown();
+                        await(ready);
+                        (finishFirst ? finish : create).run();
+                    }));
+                    var follower = executor.submit(() -> {
+                        await(locked);
+                        return attempt(finishFirst ? create : finish, ready, locked).call();
+                    });
+                    leader.get(15, TimeUnit.SECONDS);
+                    assertEquals(finishFirst ? 0 : 1, follower.get(15, TimeUnit.SECONDS));
+                }
+                assertEquals(finishFirst ? 1L : 2L, jdbc.queryForObject(
+                        "SELECT count(*) FROM activities WHERE competition_id = ?", Long.class, fixture.competition()));
+            } finally {
+                clean(fixture);
+            }
+        }
+    }
+
+    @Test
     void concurrentRevealsCreateOneRevisionAndOnePublicationEvent() throws Exception {
         Fixture fixture = createFixture();
         try {
