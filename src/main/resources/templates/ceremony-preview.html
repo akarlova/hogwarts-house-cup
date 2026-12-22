@@ -54,14 +54,14 @@
     <canvas th:if="${awakening}" class="awakening-energy-front" aria-hidden="true" hidden></canvas>
 
     <section class="ceremony-announcement">
-      <h2 th:if="${winnerCount == 4}" class="ceremony-unity">
-        <span th:attr="data-reveal=${fullCeremony ? 'four-houses' : null}">Four Houses.</span>
-        <span th:attr="data-reveal=${fullCeremony ? 'one-hogwarts' : null}">One Hogwarts.</span>
-        <strong th:with="phrase='One Company.'" th:text="${phrase}"
+      <h2 th:if="${winnerCount == 4}" class="ceremony-unity" th:lang="${russianCeremony ? 'ru' : 'en'}">
+        <span th:attr="data-reveal=${fullCeremony ? 'four-houses' : null}" th:text="${russianCeremony ? 'Четыре факультета' : 'Four Houses.'}">Four Houses.</span>
+        <span th:attr="data-reveal=${fullCeremony ? 'one-hogwarts' : null}" th:text="${russianCeremony ? 'Один Хогвартс' : 'One Hogwarts.'}">One Hogwarts.</span>
+        <strong th:with="phrase=${russianCeremony ? 'Одна компания' : 'One Company.'}" th:text="${phrase}"
                 th:attr="data-shimmer-text=${fullCeremony ? phrase : null},data-reveal=${fullCeremony ? 'one-company' : null}">One Company.</strong>
       </h2>
-      <p th:if="${winnerCount == 4}" class="ceremony-support"
-         th:with="phrase='The greatest magic is the magic that unites us.'" th:text="${phrase}"
+      <p th:if="${winnerCount == 4}" class="ceremony-support" th:lang="${russianCeremony ? 'ru' : 'en'}"
+         th:with="phrase=${russianCeremony ? 'Самая великая магия — та, что объединяет нас.' : 'The greatest magic is the magic that unites us.'}" th:text="${phrase}"
          th:attr="data-shimmer-text=${fullCeremony ? phrase : null},data-reveal=${fullCeremony ? 'unity-message' : null}">The greatest magic is the magic that unites us.</p>
       <h2 th:if="${winnerCount != 4}" class="ceremony-victory">
         <span th:attr="data-reveal=${fullCeremony ? 'winner-names' : null}" th:text="${winnerNames}"></span>

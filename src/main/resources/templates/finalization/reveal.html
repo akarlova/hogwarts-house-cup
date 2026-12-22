@@ -10,6 +10,11 @@
 <form method="post" th:action="@{/admin/ceremony/{id}/reveal(id=${preview.competitionId})}" th:object="${form}" class="editor">
   <div th:replace="~{fragments/layout :: errors}"></div>
   <input type="hidden" th:field="*{previewSequence}">
+  <label for="ceremonyLanguage" th:text="#{ui.ceremony_language}"></label>
+  <select th:field="*{ceremonyLanguage}">
+    <option value="EN" lang="en">English</option>
+    <option value="RU" lang="ru">Русский</option>
+  </select>
   <button type="submit" th:text="#{ui.reveal_results}"></button>
 </form>
 </section>

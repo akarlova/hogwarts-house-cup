@@ -3,6 +3,7 @@ package com.akarlova.hogwartshousecup.controller.mvc;
 import com.akarlova.hogwartshousecup.entity.HouseCode;
 import com.akarlova.hogwartshousecup.service.PublishedResults.Outcome;
 import com.akarlova.hogwartshousecup.service.PublishedResults.ResultType;
+import com.akarlova.hogwartshousecup.service.PublishedResults.CeremonyLanguage;
 import org.junit.jupiter.api.Test;
 import org.springframework.ui.ExtendedModelMap;
 
@@ -39,7 +40,7 @@ class CeremonyPreviewControllerTests {
                 default -> ResultType.SHARED_WIN;
             };
             var model = new ExtendedModelMap();
-            CeremonyPreviewController.published(model, new Outcome(type, scores, winners), 2031);
+            CeremonyPreviewController.published(model, new Outcome(type, scores, winners), 2031, CeremonyLanguage.EN);
             assertEquals(2031, model.get("year"));
             assertEquals(type, model.get("resultType"));
             assertEquals(winners.size(), model.get("winnerCount"));
@@ -60,7 +61,7 @@ class CeremonyPreviewControllerTests {
         scores.put(HouseCode.SLYTHERIN, -999L);
         var model = new ExtendedModelMap();
         CeremonyPreviewController.published(model,
-                new Outcome(ResultType.SINGLE_WINNER, scores, List.of(HouseCode.RAVENCLAW)), 2030);
+                new Outcome(ResultType.SINGLE_WINNER, scores, List.of(HouseCode.RAVENCLAW)), 2030, CeremonyLanguage.RU);
         assertEquals("RAVENCLAW", model.get("winnerNames"));
         assertEquals("Wisdom leads to victory.", model.get("footer"));
         assertEquals(new CeremonyPreviewController.CeremonyHouse(HouseCode.GRYFFINDOR, Long.MIN_VALUE, false),

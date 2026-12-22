@@ -149,6 +149,13 @@ public class FinalizationService {
 
     @Transactional
     public PublishedResults.Revision reveal(long actorId, long competitionId, long previewSequence) {
+        return reveal(actorId, competitionId, previewSequence, PublishedResults.CeremonyLanguage.EN);
+    }
+
+    @Transactional
+    public PublishedResults.Revision reveal(long actorId, long competitionId, long previewSequence,
+                                            PublishedResults.CeremonyLanguage ceremonyLanguage) {
+        var language = ceremonyLanguage == null ? PublishedResults.CeremonyLanguage.EN : ceremonyLanguage;
         Competition competition = access.lock(competitionId);
         User actor = access.headmaster(actorId);
         requireStatus(competition, FINALIZING);
@@ -164,12 +171,12 @@ public class FinalizationService {
         PublishedResults.Outcome outcome = PublishedResults.determine(scores.totals(competitionId));
         long revision = nextRevision(competition.getLatestPublishedRevision());
         Instant publishedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
-        PublishedResults.Revision result = new PublishedResults.Revision(competitionId, revision, publishedAt, outcome);
+        PublishedResults.Revision result = new PublishedResults.Revision(competitionId, revision, publishedAt, outcome, language);
         published.insert(result, actor.getId());
         competition.markFinished(publishedAt, actor, revision);
         competitions.flush();
         journal.audit(competition, null, actor, "RESULT_PUBLISHED", Map.of("status", FINALIZING),
-                Map.of("status", FINISHED, "revision", revision, "type", outcome.type()));
+                Map.of("status", FINISHED, "revision", revision, "type", outcome.type(), "ceremonyLanguage", language));
         journal.competitionEvent(competition, "RESULT_PUBLISHED", revision);
         return result;
     }

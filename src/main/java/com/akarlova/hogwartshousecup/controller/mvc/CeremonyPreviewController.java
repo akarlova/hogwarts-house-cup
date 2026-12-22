@@ -1,6 +1,7 @@
 package com.akarlova.hogwartshousecup.controller.mvc;
 
 import com.akarlova.hogwartshousecup.entity.HouseCode;
+import com.akarlova.hogwartshousecup.service.PublishedResults.CeremonyLanguage;
 import com.akarlova.hogwartshousecup.service.PublishedResults.Outcome;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,7 +19,8 @@ class CeremonyPreviewController {
 
     @GetMapping("/display/result/preview")
     String preview(@RequestParam(defaultValue = "all") String scenario,
-                   @RequestParam(defaultValue = "") String animation, Model model) {
+                   @RequestParam(defaultValue = "") String animation,
+                   @RequestParam(defaultValue = "EN") CeremonyLanguage ceremonyLanguage, Model model) {
         var points = switch (scenario) {
             case "single" -> List.of(430, 410, 425, 470);
             case "shared-two" -> List.of(460, 420, 435, 460);
@@ -29,19 +31,21 @@ class CeremonyPreviewController {
         var houses = IntStream.range(0, DISPLAY_ORDER.size())
                 .mapToObj(i -> new CeremonyHouse(DISPLAY_ORDER.get(i), points.get(i), points.get(i) == highest))
                 .toList();
-        populate(model, houses, 2026, animation);
+        populate(model, houses, 2026, animation, ceremonyLanguage);
         return "ceremony-preview";
     }
 
-    static void published(Model model, Outcome outcome, int year) {
+    static void published(Model model, Outcome outcome, int year, CeremonyLanguage language) {
         var houses = DISPLAY_ORDER.stream()
                 .map(code -> new CeremonyHouse(code, outcome.scores().get(code), outcome.winners().contains(code)))
                 .toList();
         model.addAttribute("resultType", outcome.type());
-        populate(model, houses, year, "full");
+        populate(model, houses, year, "full", language);
     }
 
-    private static void populate(Model model, List<CeremonyHouse> houses, int year, String animation) {
+    private static void populate(Model model, List<CeremonyHouse> houses, int year, String animation,
+                                 CeremonyLanguage language) {
+        model.addAttribute("russianCeremony", language == CeremonyLanguage.RU);
         model.addAttribute("year", year);
         var winners = houses.stream().filter(CeremonyHouse::winner).map(CeremonyHouse::code).toList();
         var names = winners.stream().map(HouseCode::name).toList();

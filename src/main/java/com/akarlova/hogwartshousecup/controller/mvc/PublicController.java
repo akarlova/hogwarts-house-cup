@@ -66,7 +66,8 @@ class PublicController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
         model.addAttribute("competitionId", competitionId);
         model.addAttribute("revision", revision);
-        CeremonyPreviewController.published(model, snapshot.publishedResult().outcome(), snapshot.gameDate().getYear());
+        CeremonyPreviewController.published(model, snapshot.publishedResult().outcome(), snapshot.gameDate().getYear(),
+                snapshot.publishedResult().ceremonyLanguage());
         return "ceremony-preview :: scene";
     }
 

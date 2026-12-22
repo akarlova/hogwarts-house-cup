@@ -1,5 +1,6 @@
 package com.akarlova.hogwartshousecup.controller.mvc;
 
+import com.akarlova.hogwartshousecup.service.PublishedResults.CeremonyLanguage;
 import com.akarlova.hogwartshousecup.entity.ActivityStatus;
 import com.akarlova.hogwartshousecup.security.AccountPrincipal;
 import com.akarlova.hogwartshousecup.service.ActivityService;
@@ -48,7 +49,7 @@ class FinalizationPages {
     record Equalization(@NotNull @PositiveOrZero Long previewSequence, @NotBlank @Size(max = 1000) String reason) {
     }
 
-    record Reveal(@NotNull @PositiveOrZero Long previewSequence) {
+    record Reveal(@NotNull @PositiveOrZero Long previewSequence, CeremonyLanguage ceremonyLanguage) {
     }
 
     @GetMapping("/ceremony/{competitionId}")
@@ -89,7 +90,7 @@ class FinalizationPages {
     @GetMapping("/ceremony/{competitionId}/reveal")
     String preview(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable long competitionId, Model model) {
         var preview = finalization.previewResult(actor.actorId(), competitionId);
-        model.addAttribute("form", new Reveal(preview.sequence()));
+        model.addAttribute("form", new Reveal(preview.sequence(), CeremonyLanguage.EN));
         return revealPage(preview, model);
     }
 
@@ -99,7 +100,7 @@ class FinalizationPages {
                   HttpServletResponse response, RedirectAttributes flash) {
         var preview = finalization.previewResult(actor.actorId(), competitionId);
         return MvcForms.save(errors, response, revealPage(preview, model), () -> {
-            var revision = finalization.reveal(actor.actorId(), competitionId, form.previewSequence());
+            var revision = finalization.reveal(actor.actorId(), competitionId, form.previewSequence(), form.ceremonyLanguage());
             return MvcForms.redirect(resultsPath(competitionId) + "/" + revision.revision(), flash, "success.results_published");
         });
     }

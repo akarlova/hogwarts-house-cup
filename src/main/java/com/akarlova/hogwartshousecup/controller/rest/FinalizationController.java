@@ -1,5 +1,6 @@
 package com.akarlova.hogwartshousecup.controller.rest;
 
+import com.akarlova.hogwartshousecup.service.PublishedResults.CeremonyLanguage;
 import com.akarlova.hogwartshousecup.security.AccountPrincipal;
 import com.akarlova.hogwartshousecup.service.FinalizationService.EqualizationPreview;
 import com.akarlova.hogwartshousecup.service.FinalizationService.EqualizationResult;
@@ -42,7 +43,7 @@ class FinalizationController {
     record Equalize(@NotNull @PositiveOrZero Long previewSequence, @NotBlank @Size(max = 1000) String reason) {
     }
 
-    record Reveal(@NotNull @PositiveOrZero Long previewSequence) {
+    record Reveal(@NotNull @PositiveOrZero Long previewSequence, CeremonyLanguage ceremonyLanguage) {
     }
 
     record Reopen(@NotBlank @Size(max = 1000) String reason) {
@@ -83,7 +84,7 @@ class FinalizationController {
     Revision reveal(@AuthenticationPrincipal AccountPrincipal actor,
             @PathVariable @Positive long id,
             @Valid @RequestBody Reveal input) {
-        return finalization.reveal(actor.actorId(), id, input.previewSequence());
+        return finalization.reveal(actor.actorId(), id, input.previewSequence(), input.ceremonyLanguage());
     }
 
     @PostMapping("/correct-final-results")

@@ -37,7 +37,10 @@ public class PublishedResults {
     public record Outcome(ResultType type, Map<HouseCode, Long> scores, List<HouseCode> winners) {
     }
 
-    public record Revision(long competitionId, long revision, Instant publishedAt, Outcome outcome) {
+    public enum CeremonyLanguage { EN, RU }
+
+    public record Revision(long competitionId, long revision, Instant publishedAt, Outcome outcome,
+                           CeremonyLanguage ceremonyLanguage) {
     }
 
     public record HouseStatistics(HouseCode house, long gamesPlayed, long houseCups, BigInteger totalPoints) {
@@ -133,11 +136,12 @@ public class PublishedResults {
         jdbc.update("""
                 INSERT INTO competition_result_revisions
                     (competition_id, revision, published_at, published_by, result_type,
-                     gryffindor_score, slytherin_score, ravenclaw_score, hufflepuff_score)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     gryffindor_score, slytherin_score, ravenclaw_score, hufflepuff_score, ceremony_language)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, revision.competitionId(), revision.revision(), revision.publishedAt().atOffset(ZoneOffset.UTC),
                 actorId, revision.outcome().type().name(), scores.get(GRYFFINDOR), scores.get(SLYTHERIN),
-                scores.get(RAVENCLAW), scores.get(HUFFLEPUFF));
+                scores.get(RAVENCLAW), scores.get(HUFFLEPUFF),
+                revision.ceremonyLanguage().name());
     }
 
     static Outcome determine(Map<HouseCode, Long> scores) {
@@ -164,6 +168,7 @@ public class PublishedResults {
         Outcome outcome = new Outcome(ResultType.valueOf(row.getString("result_type")),
                 Collections.unmodifiableMap(scores), winners(scores));
         return new Revision(row.getLong("competition_id"), row.getLong("revision"),
-                row.getObject("published_at", OffsetDateTime.class).toInstant(), outcome);
+                row.getObject("published_at", OffsetDateTime.class).toInstant(), outcome,
+                CeremonyLanguage.valueOf(row.getString("ceremony_language")));
     }
 }

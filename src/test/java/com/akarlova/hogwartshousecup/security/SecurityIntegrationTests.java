@@ -429,6 +429,26 @@ class SecurityIntegrationTests {
     }
 
     @Test
+    void ceremonyPreviewLanguageIsExplicitAndOnlyTranslatesTheFourUnityLines() throws Exception {
+        var path = "/display/result/preview";
+        mvc.perform(get(path).param("scenario", "all").param("animation", "full")
+                        .param("lang", "ru").header("Accept-Language", "ru"))
+                .andExpect(status().isOk()).andExpect(html("Four Houses.")).andExpect(noHtml("Четыре факультета"));
+        mvc.perform(get(path).param("scenario", "all").param("animation", "full")
+                        .param("ceremonyLanguage", "RU"))
+                .andExpect(status().isOk())
+                .andExpect(html("Четыре факультета")).andExpect(html("Один Хогвартс"))
+                .andExpect(html("Одна компания"))
+                .andExpect(html("Самая великая магия — та, что объединяет нас."))
+                .andExpect(html("data-shimmer-text=\"Одна компания\""))
+                .andExpect(html("FRIENDSHIP WINS")).andExpect(html("HOGWARTS HOUSE CUP 2026"));
+        mvc.perform(get(path).param("scenario", "single").param("ceremonyLanguage", "RU"))
+                .andExpect(status().isOk()).andExpect(html("WINS THE HOUSE CUP!"))
+                .andExpect(noHtml("Четыре факультета"));
+        mvc.perform(get(path).param("ceremonyLanguage", "DE")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void mvcAccountsRenderFormsAndRevokeSessionsAfterMandatoryAndVoluntaryChanges() throws Exception {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(html("Hogwarts House Cup"));
         mvc.perform(get("/houses")).andExpect(status().isOk()).andExpect(html("Gryffindor"));
@@ -678,8 +698,13 @@ class SecurityIntegrationTests {
             mvc.perform(get(scene + "1&sequence=" + oldPreview)).andExpect(status().isConflict());
             api(post(ceremony + "/reveal").param("previewSequence", oldPreview), professor, 403);
             String currentPreview = hiddenValue(mvc.perform(get(ceremony + "/reveal").cookie(admin.session()))
-                    .andExpect(status().isOk()).andReturn(), "previewSequence");
-            api(post(ceremony + "/reveal").param("previewSequence", currentPreview), admin, 302);
+                    .andExpect(status().isOk()).andExpect(html("Ceremony language")).andExpect(html("Русский"))
+                    .andReturn(), "previewSequence");
+            api(post(ceremony + "/reveal").param("previewSequence", currentPreview)
+                    .param("ceremonyLanguage", "DE"), admin, 400);
+            api(post(ceremony + "/reveal").param("previewSequence", currentPreview)
+                    .param("ceremonyLanguage", "RU"), admin, 302);
+            mvc.perform(get("/api/display/state")).andExpect(jsonPath("$.publishedResult.ceremonyLanguage").value("RU"));
             mvc.perform(get("/display/result")).andExpect(status().isOk()).andExpect(html("House Cup winner"));
             long publishedSequence = Long.parseLong(currentPreview) + 1;
             mvc.perform(get(scene + "1&sequence=" + publishedSequence)).andExpect(status().isOk())
@@ -704,7 +729,13 @@ class SecurityIntegrationTests {
             long reopened = publishedSequence + 1;
             mvc.perform(get(scene + "1&sequence=" + reopened)).andExpect(status().isOk())
                     .andExpect(html("data-revision=\"1\""));
+            mvc.perform(get("/api/display/state")).andExpect(jsonPath("$.publishedResult.ceremonyLanguage").value("RU"));
             api(post(ceremony + "/reveal").param("previewSequence", Long.toString(reopened)), admin, 302);
+            mvc.perform(get("/api/display/state")).andExpect(jsonPath("$.publishedResult.ceremonyLanguage").value("EN"));
+            assertEquals(java.util.List.of("RU", "EN"), jdbc.queryForList("""
+                    SELECT ceremony_language FROM competition_result_revisions
+                    WHERE competition_id = ? ORDER BY revision
+                    """, String.class, competition));
             mvc.perform(get(scene + "1&sequence=" + (reopened + 1))).andExpect(status().isConflict());
             mvc.perform(get(scene + "2&sequence=" + (reopened + 1))).andExpect(status().isOk())
                     .andExpect(html("data-revision=\"2\"")).andExpect(html(">2</strong>"));
