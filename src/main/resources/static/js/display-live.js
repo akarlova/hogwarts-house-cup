@@ -184,6 +184,8 @@ function renderHouse(house, score, animate) {
     const removals = [...house.stones.keys()].filter(slot => slot >= count && !house.stones.get(slot).exiting)
         .sort((a, b) => b - a);
     if (score <= 0n) clearAwardEffects(house);
+    let outgoing = 0;
+    let outgoingEnd = 0;
     removals.forEach((slot, index) => {
         const stone = house.stones.get(slot);
         const from = stopStone(stone);
@@ -198,7 +200,10 @@ function renderHouse(house, score, animate) {
         }
         stone.exiting = true;
         stone.gem.dataset.exiting = "";
-        trackStone(stone, playGemMotion(stone.gem, height, "out", motionDelay(index, removals.length, true), index, from), remove);
+        const motion = playGemMotion(stone.gem, height, "out", motionDelay(index, removals.length, true), index, from);
+        outgoing++;
+        outgoingEnd = Math.max(outgoingEnd, motion.effect.getComputedTiming().endTime);
+        trackStone(stone, motion, remove);
     });
 
     const additions = [];
@@ -220,12 +225,15 @@ function renderHouse(house, score, animate) {
         ? positiveAnimationCount(score - (previous > 0n ? previous : 0n)) : 0;
     const effectCount = Math.min(Math.max(0, award - additions.length), maxAwardDelta - house.effects.size);
     const streamCount = additions.length + effectCount;
+    let incomingEnd = 0;
     let nextAddition = 0;
     for (let index = 0; index < streamCount; index++) {
         const delay = motionDelay(index, streamCount);
         if (nextAddition < additions.length && index === Math.floor(nextAddition * streamCount / additions.length)) {
             const { stone, from } = additions[nextAddition++];
-            trackStone(stone, playGemMotion(stone.gem, height, "in", delay, index, from));
+            const motion = playGemMotion(stone.gem, height, "in", delay, index, from);
+            incomingEnd = Math.max(incomingEnd, motion.effect.getComputedTiming().endTime);
+            trackStone(stone, motion);
         } else {
             const surface = Math.min(count, 6);
             const gem = house.sprites[count - 1 - index % surface].cloneNode();
@@ -234,6 +242,7 @@ function renderHouse(house, score, animate) {
             gem.style.zIndex = String(pileRows.length + 1);
             container.append(gem);
             const motion = playGemMotion(gem, height, "effect", delay, index);
+            incomingEnd = Math.max(incomingEnd, motion.effect.getComputedTiming().endTime);
             house.effects.set(gem, motion);
             motion.finished.then(() => {
                 house.effects.delete(gem);
@@ -242,6 +251,7 @@ function renderHouse(house, score, animate) {
             }, () => {});
         }
     }
+    if (streamCount || outgoing) window.displayAudio?.cascade(streamCount, incomingEnd, outgoing, outgoingEnd);
     sizeContactShadow(container);
 }
 
@@ -258,6 +268,7 @@ function syncLeaders(scores, animate) {
         surge.getAnimations().forEach(animation => animation.cancel());
         section.toggleAttribute("data-leading", leading);
         if (animate && leading && !reducedMotion.matches) {
+            window.displayAudio?.leader();
             // Let the first stones enter the glass before the illumination peaks.
             surge.animate([
                 { opacity: 0, scale: 0.88 },
@@ -295,7 +306,7 @@ async function showCeremony(snapshot, play) {
     scene.style.visibility = "hidden";
     document.body.append(scene);
     try {
-        const stop = await startAwakening(scene, !play);
+        const stop = await startAwakening(scene, !play, window.displayAudio);
         removeCeremony();
         liveHouses.forEach(house => renderHouse(house, null, false));
         syncLeaders(null, false);
@@ -341,11 +352,13 @@ async function reconcile(snapshot) {
             throw new Error("Incomplete display state");
         }
         const animate = connected && previousState?.competitionId === snapshot.competitionId && !ceremony;
+        window.displayAudio?.sync(snapshot, action);
         removeCeremony();
         liveHouses.forEach(house => renderHouse(house, scores[house.code], animate));
         syncLeaders(scores, animate);
-    } else if (action !== "keep") {
-        await showCeremony(snapshot, action === "play");
+    } else {
+        if (action !== "keep") await showCeremony(snapshot, action === "play");
+        window.displayAudio?.sync(snapshot, action);
     }
     previousState = snapshot;
     displayStatus.textContent = "";
@@ -361,6 +374,7 @@ async function pollDisplay() {
             removeCeremony();
             liveHouses.forEach(house => renderHouse(house, null, false));
             syncLeaders(null, false);
+            window.displayAudio?.reset();
             previousState = null;
             displayStatus.textContent = "No competition is available yet.";
         } else {

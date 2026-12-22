@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page(#{audio.title}, ~{::section})}">
+<section>
+  <a th:href="@{/admin/competitions/{id}(id=${competition.id})}" th:text="${competition.name}"></a>
+  <h1 th:text="#{audio.title}"></h1>
+  <p th:text="#{audio.hint}"></p>
+  <p class="notice" th:unless="${settings.soundEnabled and settings.ceremonyMusicEnabled}" th:text="#{audio.settings}"></p>
+  <form class="editor" method="post" th:action="@{/admin/manage/competitions/{id}/audio(id=${competition.id})}">
+    <input type="hidden" name="version" th:value="${audio.version}">
+    <label><span th:text="#{audio.music}"></span><input type="number" name="music" min="0" max="100" required th:value="${audio.music}"></label>
+    <label><span th:text="#{audio.effects}"></span><input type="number" name="effects" min="0" max="100" required th:value="${audio.effects}"></label>
+    <label class="check"><input type="checkbox" name="negative" th:checked="${audio.negative}"> <span th:text="#{audio.negative}"></span></label>
+    <label class="check"><input type="checkbox" name="leader" th:checked="${audio.leader}"> <span th:text="#{audio.leader}"></span></label>
+    <label class="check"><input type="checkbox" name="muted" th:checked="${audio.muted}"> <span th:text="#{audio.mute}"></span></label>
+    <div class="actions">
+      <button name="action" value="APPLY" th:text="#{audio.apply}"></button>
+      <th:block th:if="${settings.soundEnabled and settings.ceremonyMusicEnabled and competition.latestPublishedRevision == null}">
+        <button name="action" value="OPENING" th:text="#{audio.opening}"></button>
+        <button name="action" value="CLOSING" th:text="#{audio.closing}"></button>
+      </th:block>
+      <button name="action" value="STOP" th:text="#{audio.stop}"></button>
+    </div>
+  </form>
+</section>
+</html>

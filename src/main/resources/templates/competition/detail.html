@@ -13,6 +13,7 @@
 </div>
 <div sec:authorize="hasRole('HEADMASTER')" class="actions">
   <a th:href="@{/admin/manage/competitions/{id}/settings(id=${competition.id})}" th:text="#{ui.settings}"></a>
+  <a th:href="@{/admin/manage/competitions/{id}/audio(id=${competition.id})}" th:text="#{audio.title}"></a>
   <a th:href="@{/admin/manage/competitions/{id}/audit(id=${competition.id})}" th:text="#{ui.audit_history}"></a>
   <a th:href="@{/admin/ceremony/{id}(id=${competition.id})}" th:text="#{ui.finalization}"></a>
   <a th:if="${competition.status.name() == 'FINALIZING'}" th:href="@{/admin/competitions/{id}/points/new(id=${competition.id})}" th:text="#{ui.final_scoring_adjustment}"></a>

@@ -539,7 +539,8 @@ class SecurityIntegrationTests {
             mvc.perform(get(edit + "/edit").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("2026-12-24"));
             api(post(edit + "/edit").param("name", "Winter Quiz Cup").param("gameDate", "2026-12-24"), admin, 302);
             mvc.perform(get(edit + "/settings/edit").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("Enable sound"));
-            api(post(edit + "/settings/edit").param("soundEnabled", "true").param("gryffindorTeamLabel", "Winter Lions"),
+            api(post(edit + "/settings/edit").param("soundEnabled", "true").param("ceremonyMusicEnabled", "true")
+                    .param("gryffindorTeamLabel", "Winter Lions"),
                     admin, 302);
             mvc.perform(get(edit + "/settings").cookie(admin.session())).andExpect(status().isOk()).andExpect(html("Winter Lions"));
 
@@ -576,6 +577,22 @@ class SecurityIntegrationTests {
             api(post(edit + "/activities/new").param("details.name", "Unfinished activity")
                     .param("details.maxPointsPerHouse", "10").param("houseIds", Long.toString(house)), admin, 302);
             api(post(edit + "/start"), admin, 302);
+            String audio = edit + "/audio";
+            var panel = mvc.perform(get(audio).cookie(admin.session())).andExpect(status().isOk())
+                    .andExpect(html("Play Opening Music")).andReturn();
+            String version = hiddenValue(panel, "version");
+            mvc.perform(post(audio).cookie(admin.session())).andExpect(status().isForbidden());
+            api(post(audio).param("version", version).param("action", "OPENING")
+                    .param("music", "35").param("effects", "65"), professor, 403);
+            api(post(audio).param("version", version).param("action", "OPENING")
+                    .param("music", "35").param("effects", "65"), admin, 302);
+            api(post(audio).param("version", version).param("action", "OPENING")
+                    .param("music", "35").param("effects", "65"), admin, 409);
+            mvc.perform(get("/api/display/state")).andExpect(jsonPath("$.audio.command").value("OPENING"))
+                    .andExpect(jsonPath("$.audio.music").value(35))
+                    .andExpect(jsonPath("$.audio.ambient").doesNotExist());
+            mvc.perform(get("/display/audio/fireplace-fire-crackling.mp3")).andExpect(status().isNotFound());
+            mvc.perform(get("/display/audio/SOURCES.txt")).andExpect(status().isNotFound());
             mvc.perform(get("/admin/houses").cookie(admin.session())).andExpect(status().isOk()).andExpect(noHtml("Delete house"));
             api(post("/admin/houses/{id}/delete", house), admin, 409);
             api(post(activity + "/start"), professor, 302);

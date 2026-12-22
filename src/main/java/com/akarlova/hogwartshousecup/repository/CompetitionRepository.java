@@ -13,6 +13,12 @@ import java.util.Optional;
 
 public interface CompetitionRepository extends JpaRepository<Competition, Long> {
 
+    default Optional<Competition> currentDisplay() {
+        return findFirstByStatusIn(java.util.Set.of(CompetitionStatus.IN_PROGRESS, CompetitionStatus.FINALIZING))
+                .or(this::findFirstByLatestPublishedRevisionIsNotNullOrderByFinishedAtDescIdDesc)
+                .or(() -> findFirstByStatusOrderByIdDesc(CompetitionStatus.CREATED));
+    }
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Competition c where c.id = :id")
     Optional<Competition> findForUpdate(@Param("id") long id);

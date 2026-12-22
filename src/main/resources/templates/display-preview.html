@@ -12,9 +12,18 @@
   </th:block>
   <link rel="stylesheet" th:href="@{/css/display-preview.css}">
   <script defer th:src="@{/js/display-preview.js}"></script>
+  <script th:if="${liveDisplay == true}" defer th:src="@{/js/display-audio.js}"></script>
   <script th:if="${liveDisplay == true}" defer th:src="@{/js/display-live.js}"></script>
 </head>
 <body class="ui-public ui-cinematic">
+  <dialog th:if="${liveDisplay == true}" id="audio-panel" th:attr="data-base=@{/display/audio/}" aria-label="Display audio">
+    <form method="dialog">
+      <p role="status">Click Enable Sound here before starting music from the Headmaster panel.</p>
+      <button type="button" id="audio-enable">Enable Sound</button>
+      <button type="button" id="audio-mute">Mute</button>
+      <button>Close</button>
+    </form>
+  </dialog>
   <main class="display-scene" aria-labelledby="display-title" aria-describedby="display-mode"
         th:attr="data-state-url=${liveDisplay == true} ? @{/api/display/state} : null,
                  data-result-url=${liveDisplay == true} ? @{/display/result} : null">

@@ -17,11 +17,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
-import static com.akarlova.hogwartshousecup.entity.CompetitionStatus.CREATED;
-import static com.akarlova.hogwartshousecup.entity.CompetitionStatus.FINALIZING;
-import static com.akarlova.hogwartshousecup.entity.CompetitionStatus.IN_PROGRESS;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.INVALID_INPUT;
 import static com.akarlova.hogwartshousecup.service.ServiceException.Kind.NOT_FOUND;
 
@@ -31,7 +27,8 @@ public class DashboardService {
 
     public record Snapshot(long competitionId, String competitionName, LocalDate gameDate, CompetitionStatus status,
                            CompetitionService.Presentation presentation, Map<HouseCode, Long> currentScores,
-                           long sequence, Long latestPublishedRevision, PublishedResults.Revision publishedResult) {
+                           long sequence, Long latestPublishedRevision, PublishedResults.Revision publishedResult,
+                           DisplayAudioService.Controls audio) {
     }
 
     public record Event(long sequence, String kind, Instant occurredAt, Long activityId, HouseCode house,
@@ -47,21 +44,20 @@ public class DashboardService {
     private final CompetitionScores scores;
     private final PublishedResults published;
     private final JdbcTemplate jdbc;
+    private final DisplayAudioService audio;
 
     DashboardService(CompetitionRepository competitions, CompetitionSettingsRepository settings,
-                     CompetitionScores scores, PublishedResults published, JdbcTemplate jdbc) {
+                     CompetitionScores scores, PublishedResults published, JdbcTemplate jdbc, DisplayAudioService audio) {
         this.competitions = competitions;
         this.settings = settings;
         this.scores = scores;
         this.published = published;
         this.jdbc = jdbc;
+        this.audio = audio;
     }
 
     public Optional<Snapshot> currentSnapshot() {
-        return competitions.findFirstByStatusIn(Set.of(IN_PROGRESS, FINALIZING))
-                .or(competitions::findFirstByLatestPublishedRevisionIsNotNullOrderByFinishedAtDescIdDesc)
-                .or(() -> competitions.findFirstByStatusOrderByIdDesc(CREATED))
-                .map(this::snapshotOf);
+        return competitions.currentDisplay().map(this::snapshotOf);
     }
 
     public Snapshot snapshot(long competitionId) {
@@ -102,7 +98,8 @@ public class DashboardService {
         return new Snapshot(id, competition.getName(), competition.getGameDate(), competition.getStatus(), presentation,
                 Collections.unmodifiableMap(scores.totals(id)), competition.getEventSequence(), revision,
                 revision == null ? null : published.find(id, revision)
-                        .orElseThrow(() -> new ServiceException(NOT_FOUND, "Published result revision not found")));
+                        .orElseThrow(() -> new ServiceException(NOT_FOUND, "Published result revision not found")),
+                audio.controls(id));
     }
 
     private Competition findCompetition(long id) {

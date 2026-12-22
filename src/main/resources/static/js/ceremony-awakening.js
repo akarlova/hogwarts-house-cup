@@ -19,7 +19,7 @@ const WINNER_REVEAL = {
 };
 const CEREMONY_COMPLETE = 22000;
 
-export async function startAwakening(scene, completed = false) {
+export async function startAwakening(scene, completed = false, audio) {
   if (!CSS.supports('animation', 'none') || !HTMLImageElement.prototype.decode) return;
   const dust = scene.querySelector('.awakening-dust');
   const draw = createEnergyRenderer(scene);
@@ -51,7 +51,7 @@ export async function startAwakening(scene, completed = false) {
   const fullCeremony = scene.dataset.ceremonyMode === 'full';
   const revealPlan = fullCeremony ? WINNER_REVEAL[scene.dataset.winnerCount === '4' ? 'unity' : 'competitive'] : [];
   const revealGroups = revealPlan.map(([cue, at]) => ({
-    at, elements: scene.querySelectorAll(`[data-reveal="${cue}"]`)
+    cue, at, elements: scene.querySelectorAll(`[data-reveal="${cue}"]`)
   }));
   const phases = [
     ['final-moment', 3000],
@@ -75,6 +75,7 @@ export async function startAwakening(scene, completed = false) {
     dust.append(mote);
   }
 
+  if (!completed) audio?.begin();
   const started = performance.now();
   let timer;
   let frame;
@@ -86,7 +87,8 @@ export async function startAwakening(scene, completed = false) {
   function showReveal(elapsed) {
     const position = skipOpening ? CEREMONY_COMPLETE : elapsed;
     while (nextReveal < revealGroups.length && revealGroups[nextReveal].at <= position) {
-      const {at, elements} = revealGroups[nextReveal++];
+      const {cue, at, elements} = revealGroups[nextReveal++];
+      if (!skipOpening && position - at < 350) audio?.cue(cue, scene.dataset.winnerCount === '4');
       for (const element of elements) {
         element.style.setProperty('--reveal-delay', `${at - position}ms`);
         element.setAttribute('data-revealed', '');
@@ -109,6 +111,7 @@ export async function startAwakening(scene, completed = false) {
         if (scene.dataset.awakeningPhase !== phase) {
           scene.style.setProperty('--phase-duration', `${duration}ms`);
           scene.dataset.awakeningPhase = phase;
+          if (!skipOpening && elapsed - (boundary - duration) < 350) audio?.cue(phase);
         }
         if (duration) timer = setTimeout(showPhase, Math.ceil(boundary - elapsed));
         else if (fullCeremony) showReveal(elapsed);

@@ -1,0 +1,11 @@
+services:
+  app:
+    environment:
+      APP_AUDIO_DIRECTORY: /opt/house-cup/audio
+    volumes:
+      - type: bind
+        source: ${HHC_AUDIO_DIR:?Set HHC_AUDIO_DIR to the private audio directory}
+        target: /opt/house-cup/audio
+        read_only: true
+        bind:
+          create_host_path: false
